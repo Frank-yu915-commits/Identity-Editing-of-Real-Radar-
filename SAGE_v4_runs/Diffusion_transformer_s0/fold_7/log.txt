@@ -1,0 +1,1488 @@
+Logging to /home/tianyi/phd/Flow_matching_unet_centroid_adv/SAGE_v4_runs/Diffusion_transformer_s0/fold_7
+fold 7: 训练 22 段，受试者 [1, 2, 3, 4, 5, 9]；验证 5 段和测试 S7 9 段都不参与训练
+---------------------------------
+| grad_norm          | 16.3     |
+| loss               | 0.811    |
+| loss_q0            | 0.811    |
+| mse                | 0.931    |
+| mse_q0             | 0.931    |
+| param_norm         | 186      |
+| perceptual_loss    | 0.329    |
+| perceptual_loss_q0 | 0.329    |
+| samples            | 404      |
+| step               | 100      |
+---------------------------------
+---------------------------------
+| grad_norm          | 8.13     |
+| loss               | 0.513    |
+| loss_q0            | 0.513    |
+| loss_q1            | 0.46     |
+| mse                | 0.583    |
+| mse_q0             | 0.583    |
+| mse_q1             | 0.464    |
+| param_norm         | 186      |
+| perceptual_loss    | 0.232    |
+| perceptual_loss_q0 | 0.231    |
+| perceptual_loss_q1 | 0.447    |
+| samples            | 804      |
+| step               | 200      |
+---------------------------------
+---------------------------------
+| grad_norm          | 6.26     |
+| loss               | 0.255    |
+| loss_q0            | 0.255    |
+| mse                | 0.29     |
+| mse_q0             | 0.29     |
+| param_norm         | 186      |
+| perceptual_loss    | 0.117    |
+| perceptual_loss_q0 | 0.117    |
+| samples            | 1.2e+03  |
+| step               | 300      |
+---------------------------------
+---------------------------------
+| grad_norm          | 4.35     |
+| loss               | 0.177    |
+| loss_q0            | 0.176    |
+| loss_q1            | 0.465    |
+| mse                | 0.198    |
+| mse_q0             | 0.198    |
+| mse_q1             | 0.466    |
+| param_norm         | 186      |
+| perceptual_loss    | 0.0897   |
+| perceptual_loss_q0 | 0.0887   |
+| perceptual_loss_q1 | 0.463    |
+| samples            | 1.6e+03  |
+| step               | 400      |
+---------------------------------
+---------------------------------
+| grad_norm          | 3.47     |
+| loss               | 0.167    |
+| loss_q0            | 0.166    |
+| loss_q1            | 0.644    |
+| mse                | 0.187    |
+| mse_q0             | 0.185    |
+| mse_q1             | 0.695    |
+| param_norm         | 186      |
+| perceptual_loss    | 0.0875   |
+| perceptual_loss_q0 | 0.0866   |
+| perceptual_loss_q1 | 0.439    |
+| samples            | 2e+03    |
+| step               | 500      |
+---------------------------------
+---------------------------------
+| grad_norm          | 2.93     |
+| loss               | 0.151    |
+| loss_q0            | 0.151    |
+| mse                | 0.169    |
+| mse_q0             | 0.169    |
+| param_norm         | 186      |
+| perceptual_loss    | 0.076    |
+| perceptual_loss_q0 | 0.076    |
+| samples            | 2.4e+03  |
+| step               | 600      |
+---------------------------------
+---------------------------------
+| grad_norm          | 2.4      |
+| loss               | 0.142    |
+| loss_q0            | 0.14     |
+| loss_q1            | 1.14     |
+| mse                | 0.16     |
+| mse_q0             | 0.157    |
+| mse_q1             | 1.29     |
+| param_norm         | 187      |
+| perceptual_loss    | 0.0726   |
+| perceptual_loss_q0 | 0.0714   |
+| perceptual_loss_q1 | 0.536    |
+| samples            | 2.8e+03  |
+| step               | 700      |
+---------------------------------
+---------------------------------
+| grad_norm          | 2.17     |
+| loss               | 0.134    |
+| loss_q0            | 0.133    |
+| loss_q1            | 0.423    |
+| mse                | 0.148    |
+| mse_q0             | 0.147    |
+| mse_q1             | 0.445    |
+| param_norm         | 187      |
+| perceptual_loss    | 0.0773   |
+| perceptual_loss_q0 | 0.0766   |
+| perceptual_loss_q1 | 0.338    |
+| samples            | 3.2e+03  |
+| step               | 800      |
+---------------------------------
+---------------------------------
+| grad_norm          | 2.09     |
+| loss               | 0.127    |
+| loss_q0            | 0.127    |
+| mse                | 0.143    |
+| mse_q0             | 0.143    |
+| param_norm         | 187      |
+| perceptual_loss    | 0.0665   |
+| perceptual_loss_q0 | 0.0665   |
+| samples            | 3.6e+03  |
+| step               | 900      |
+---------------------------------
+---------------------------------
+| grad_norm          | 2.28     |
+| loss               | 0.138    |
+| loss_q0            | 0.138    |
+| mse                | 0.154    |
+| mse_q0             | 0.154    |
+| param_norm         | 187      |
+| perceptual_loss    | 0.0723   |
+| perceptual_loss_q0 | 0.0723   |
+| samples            | 4e+03    |
+| step               | 1e+03    |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.83     |
+| loss               | 0.12     |
+| loss_q0            | 0.119    |
+| loss_q1            | 0.587    |
+| mse                | 0.133    |
+| mse_q0             | 0.132    |
+| mse_q1             | 0.65     |
+| param_norm         | 187      |
+| perceptual_loss    | 0.0667   |
+| perceptual_loss_q0 | 0.0659   |
+| perceptual_loss_q1 | 0.334    |
+| samples            | 4.4e+03  |
+| step               | 1.1e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 2.01     |
+| loss               | 0.123    |
+| loss_q0            | 0.118    |
+| loss_q1            | 0.604    |
+| loss_q2            | 1.02     |
+| mse                | 0.135    |
+| mse_q0             | 0.13     |
+| mse_q1             | 0.647    |
+| mse_q2             | 1.13     |
+| param_norm         | 187      |
+| perceptual_loss    | 0.0715   |
+| perceptual_loss_q0 | 0.0681   |
+| perceptual_loss_q1 | 0.433    |
+| perceptual_loss_q2 | 0.552    |
+| samples            | 4.8e+03  |
+| step               | 1.2e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 2.07     |
+| loss               | 0.122    |
+| loss_q0            | 0.12     |
+| loss_q1            | 0.406    |
+| mse                | 0.135    |
+| mse_q0             | 0.133    |
+| mse_q1             | 0.428    |
+| param_norm         | 187      |
+| perceptual_loss    | 0.0684   |
+| perceptual_loss_q0 | 0.0663   |
+| perceptual_loss_q1 | 0.319    |
+| samples            | 5.2e+03  |
+| step               | 1.3e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.73     |
+| loss               | 0.123    |
+| loss_q0            | 0.123    |
+| mse                | 0.138    |
+| mse_q0             | 0.138    |
+| param_norm         | 187      |
+| perceptual_loss    | 0.0636   |
+| perceptual_loss_q0 | 0.0636   |
+| samples            | 5.6e+03  |
+| step               | 1.4e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.49     |
+| loss               | 0.119    |
+| loss_q0            | 0.119    |
+| mse                | 0.135    |
+| mse_q0             | 0.135    |
+| param_norm         | 187      |
+| perceptual_loss    | 0.0546   |
+| perceptual_loss_q0 | 0.0546   |
+| samples            | 6e+03    |
+| step               | 1.5e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.45     |
+| loss               | 0.116    |
+| loss_q0            | 0.116    |
+| mse                | 0.13     |
+| mse_q0             | 0.13     |
+| param_norm         | 187      |
+| perceptual_loss    | 0.0565   |
+| perceptual_loss_q0 | 0.0565   |
+| samples            | 6.4e+03  |
+| step               | 1.6e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.58     |
+| loss               | 0.11     |
+| loss_q0            | 0.109    |
+| loss_q1            | 0.397    |
+| mse                | 0.123    |
+| mse_q0             | 0.122    |
+| mse_q1             | 0.44     |
+| param_norm         | 187      |
+| perceptual_loss    | 0.0567   |
+| perceptual_loss_q0 | 0.0563   |
+| perceptual_loss_q1 | 0.225    |
+| samples            | 6.8e+03  |
+| step               | 1.7e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.56     |
+| loss               | 0.11     |
+| loss_q0            | 0.109    |
+| loss_q1            | 0.219    |
+| mse                | 0.122    |
+| mse_q0             | 0.122    |
+| mse_q1             | 0.216    |
+| param_norm         | 187      |
+| perceptual_loss    | 0.0598   |
+| perceptual_loss_q0 | 0.0589   |
+| perceptual_loss_q1 | 0.233    |
+| samples            | 7.2e+03  |
+| step               | 1.8e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.43     |
+| loss               | 0.108    |
+| loss_q0            | 0.107    |
+| loss_q1            | 0.366    |
+| mse                | 0.121    |
+| mse_q0             | 0.12     |
+| mse_q1             | 0.377    |
+| param_norm         | 187      |
+| perceptual_loss    | 0.0557   |
+| perceptual_loss_q0 | 0.0543   |
+| perceptual_loss_q1 | 0.321    |
+| samples            | 7.6e+03  |
+| step               | 1.9e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.36     |
+| loss               | 0.108    |
+| loss_q0            | 0.107    |
+| loss_q1            | 0.197    |
+| mse                | 0.121    |
+| mse_q0             | 0.121    |
+| mse_q1             | 0.194    |
+| param_norm         | 188      |
+| perceptual_loss    | 0.0548   |
+| perceptual_loss_q0 | 0.0544   |
+| perceptual_loss_q1 | 0.211    |
+| samples            | 8e+03    |
+| step               | 2e+03    |
+---------------------------------
+saving model 0.9999...
+saving model 0...
+---------------------------------
+| grad_norm          | 1.5      |
+| loss               | 0.107    |
+| loss_q0            | 0.107    |
+| mse                | 0.12     |
+| mse_q0             | 0.12     |
+| param_norm         | 188      |
+| perceptual_loss    | 0.0512   |
+| perceptual_loss_q0 | 0.0512   |
+| samples            | 8.4e+03  |
+| step               | 2.1e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.44     |
+| loss               | 0.105    |
+| loss_q0            | 0.103    |
+| loss_q1            | 0.749    |
+| mse                | 0.119    |
+| mse_q0             | 0.117    |
+| mse_q1             | 0.83     |
+| param_norm         | 188      |
+| perceptual_loss    | 0.0489   |
+| perceptual_loss_q0 | 0.0478   |
+| perceptual_loss_q1 | 0.427    |
+| samples            | 8.8e+03  |
+| step               | 2.2e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.23     |
+| loss               | 0.0893   |
+| loss_q0            | 0.0893   |
+| mse                | 0.102    |
+| mse_q0             | 0.102    |
+| param_norm         | 188      |
+| perceptual_loss    | 0.0399   |
+| perceptual_loss_q0 | 0.0399   |
+| samples            | 9.2e+03  |
+| step               | 2.3e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.31     |
+| loss               | 0.0906   |
+| loss_q0            | 0.0906   |
+| mse                | 0.103    |
+| mse_q0             | 0.103    |
+| param_norm         | 188      |
+| perceptual_loss    | 0.0404   |
+| perceptual_loss_q0 | 0.0404   |
+| samples            | 9.6e+03  |
+| step               | 2.4e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.23     |
+| loss               | 0.0816   |
+| loss_q0            | 0.0794   |
+| loss_q1            | 0.494    |
+| mse                | 0.0929   |
+| mse_q0             | 0.0905   |
+| mse_q1             | 0.535    |
+| param_norm         | 188      |
+| perceptual_loss    | 0.0364   |
+| perceptual_loss_q0 | 0.0348   |
+| perceptual_loss_q1 | 0.331    |
+| samples            | 1e+04    |
+| step               | 2.5e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.11     |
+| loss               | 0.0733   |
+| loss_q0            | 0.0733   |
+| mse                | 0.0851   |
+| mse_q0             | 0.0851   |
+| param_norm         | 189      |
+| perceptual_loss    | 0.0264   |
+| perceptual_loss_q0 | 0.0264   |
+| samples            | 1.04e+04 |
+| step               | 2.6e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.26     |
+| loss               | 0.067    |
+| loss_q0            | 0.067    |
+| mse                | 0.0775   |
+| mse_q0             | 0.0775   |
+| param_norm         | 189      |
+| perceptual_loss    | 0.0252   |
+| perceptual_loss_q0 | 0.0252   |
+| samples            | 1.08e+04 |
+| step               | 2.7e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.32     |
+| loss               | 0.0535   |
+| loss_q0            | 0.0535   |
+| mse                | 0.0612   |
+| mse_q0             | 0.0612   |
+| param_norm         | 189      |
+| perceptual_loss    | 0.0229   |
+| perceptual_loss_q0 | 0.0229   |
+| samples            | 1.12e+04 |
+| step               | 2.8e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.17     |
+| loss               | 0.0512   |
+| loss_q0            | 0.0503   |
+| loss_q1            | 0.371    |
+| mse                | 0.0599   |
+| mse_q0             | 0.0589   |
+| mse_q1             | 0.421    |
+| param_norm         | 189      |
+| perceptual_loss    | 0.0164   |
+| perceptual_loss_q0 | 0.016    |
+| perceptual_loss_q1 | 0.171    |
+| samples            | 1.16e+04 |
+| step               | 2.9e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.12     |
+| loss               | 0.0497   |
+| loss_q0            | 0.0497   |
+| mse                | 0.0579   |
+| mse_q0             | 0.0579   |
+| param_norm         | 189      |
+| perceptual_loss    | 0.0168   |
+| perceptual_loss_q0 | 0.0168   |
+| samples            | 1.2e+04  |
+| step               | 3e+03    |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.883    |
+| loss               | 0.0366   |
+| loss_q0            | 0.0366   |
+| mse                | 0.0426   |
+| mse_q0             | 0.0426   |
+| param_norm         | 189      |
+| perceptual_loss    | 0.0125   |
+| perceptual_loss_q0 | 0.0125   |
+| samples            | 1.24e+04 |
+| step               | 3.1e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.02     |
+| loss               | 0.0427   |
+| loss_q0            | 0.0425   |
+| loss_q1            | 0.0646   |
+| loss_q2            | 0.0694   |
+| mse                | 0.05     |
+| mse_q0             | 0.0499   |
+| mse_q1             | 0.0592   |
+| mse_q2             | 0.0646   |
+| param_norm         | 189      |
+| perceptual_loss    | 0.0134   |
+| perceptual_loss_q0 | 0.0129   |
+| perceptual_loss_q1 | 0.0864   |
+| perceptual_loss_q2 | 0.0887   |
+| samples            | 1.28e+04 |
+| step               | 3.2e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 1.04     |
+| loss               | 0.0318   |
+| loss_q0            | 0.0318   |
+| mse                | 0.0371   |
+| mse_q0             | 0.0371   |
+| param_norm         | 189      |
+| perceptual_loss    | 0.0107   |
+| perceptual_loss_q0 | 0.0107   |
+| samples            | 1.32e+04 |
+| step               | 3.3e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.936    |
+| loss               | 0.0312   |
+| loss_q0            | 0.0307   |
+| loss_q1            | 0.107    |
+| loss_q3            | 0.159    |
+| mse                | 0.0362   |
+| mse_q0             | 0.0357   |
+| mse_q1             | 0.104    |
+| mse_q3             | 0.147    |
+| param_norm         | 189      |
+| perceptual_loss    | 0.0112   |
+| perceptual_loss_q0 | 0.0103   |
+| perceptual_loss_q1 | 0.122    |
+| perceptual_loss_q3 | 0.205    |
+| samples            | 1.36e+04 |
+| step               | 3.4e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.866    |
+| loss               | 0.0387   |
+| loss_q0            | 0.0387   |
+| loss_q2            | 0.0728   |
+| mse                | 0.0462   |
+| mse_q0             | 0.0461   |
+| mse_q2             | 0.0667   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.00897  |
+| perceptual_loss_q0 | 0.00873  |
+| perceptual_loss_q2 | 0.0973   |
+| samples            | 1.4e+04  |
+| step               | 3.5e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.836    |
+| loss               | 0.026    |
+| loss_q0            | 0.026    |
+| mse                | 0.0305   |
+| mse_q0             | 0.0305   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.00797  |
+| perceptual_loss_q0 | 0.00797  |
+| samples            | 1.44e+04 |
+| step               | 3.6e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.925    |
+| loss               | 0.0239   |
+| loss_q0            | 0.0238   |
+| loss_q2            | 0.0799   |
+| mse                | 0.028    |
+| mse_q0             | 0.0279   |
+| mse_q2             | 0.0824   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.00748  |
+| perceptual_loss_q0 | 0.00731  |
+| perceptual_loss_q2 | 0.07     |
+| samples            | 1.48e+04 |
+| step               | 3.7e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.852    |
+| loss               | 0.0271   |
+| loss_q0            | 0.0271   |
+| mse                | 0.0322   |
+| mse_q0             | 0.0322   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.00676  |
+| perceptual_loss_q0 | 0.00676  |
+| samples            | 1.52e+04 |
+| step               | 3.8e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.836    |
+| loss               | 0.026    |
+| loss_q0            | 0.026    |
+| loss_q1            | 0.021    |
+| mse                | 0.0308   |
+| mse_q0             | 0.0309   |
+| mse_q1             | 0.0191   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.00644  |
+| perceptual_loss_q0 | 0.00632  |
+| perceptual_loss_q1 | 0.0287   |
+| samples            | 1.56e+04 |
+| step               | 3.9e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.781    |
+| loss               | 0.0206   |
+| loss_q0            | 0.0205   |
+| loss_q1            | 0.0396   |
+| mse                | 0.0243   |
+| mse_q0             | 0.0243   |
+| mse_q1             | 0.0358   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.0056   |
+| perceptual_loss_q0 | 0.00547  |
+| perceptual_loss_q1 | 0.0547   |
+| samples            | 1.6e+04  |
+| step               | 4e+03    |
+---------------------------------
+saving model 0.9999...
+saving model 0...
+---------------------------------
+| grad_norm          | 0.847    |
+| loss               | 0.0186   |
+| loss_q0            | 0.0186   |
+| loss_q1            | 0.0162   |
+| mse                | 0.0217   |
+| mse_q0             | 0.0217   |
+| mse_q1             | 0.015    |
+| param_norm         | 190      |
+| perceptual_loss    | 0.00606  |
+| perceptual_loss_q0 | 0.00602  |
+| perceptual_loss_q1 | 0.0208   |
+| samples            | 1.64e+04 |
+| step               | 4.1e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.711    |
+| loss               | 0.0183   |
+| loss_q0            | 0.0182   |
+| loss_q1            | 0.0302   |
+| mse                | 0.0214   |
+| mse_q0             | 0.0214   |
+| mse_q1             | 0.0212   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.0059   |
+| perceptual_loss_q0 | 0.00557  |
+| perceptual_loss_q1 | 0.0662   |
+| samples            | 1.68e+04 |
+| step               | 4.2e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.751    |
+| loss               | 0.0217   |
+| loss_q0            | 0.0217   |
+| mse                | 0.0261   |
+| mse_q0             | 0.0261   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.00449  |
+| perceptual_loss_q0 | 0.00449  |
+| samples            | 1.72e+04 |
+| step               | 4.3e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.745    |
+| loss               | 0.0197   |
+| loss_q0            | 0.0197   |
+| mse                | 0.0232   |
+| mse_q0             | 0.0232   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.00549  |
+| perceptual_loss_q0 | 0.00549  |
+| samples            | 1.76e+04 |
+| step               | 4.4e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.628    |
+| loss               | 0.0178   |
+| loss_q0            | 0.0177   |
+| loss_q1            | 0.0314   |
+| mse                | 0.0209   |
+| mse_q0             | 0.0209   |
+| mse_q1             | 0.0295   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.00506  |
+| perceptual_loss_q0 | 0.00497  |
+| perceptual_loss_q1 | 0.0389   |
+| samples            | 1.8e+04  |
+| step               | 4.5e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.945    |
+| loss               | 0.0234   |
+| loss_q0            | 0.0234   |
+| mse                | 0.0277   |
+| mse_q0             | 0.0277   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.00618  |
+| perceptual_loss_q0 | 0.00618  |
+| samples            | 1.84e+04 |
+| step               | 4.6e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.743    |
+| loss               | 0.0226   |
+| loss_q0            | 0.0225   |
+| loss_q1            | 0.0397   |
+| mse                | 0.027    |
+| mse_q0             | 0.0269   |
+| mse_q1             | 0.0388   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.00491  |
+| perceptual_loss_q0 | 0.0048   |
+| perceptual_loss_q1 | 0.0431   |
+| samples            | 1.88e+04 |
+| step               | 4.7e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.709    |
+| loss               | 0.0177   |
+| loss_q0            | 0.0177   |
+| loss_q1            | 0.0123   |
+| mse                | 0.0212   |
+| mse_q0             | 0.0212   |
+| mse_q1             | 0.0122   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.00386  |
+| perceptual_loss_q0 | 0.00384  |
+| perceptual_loss_q1 | 0.0127   |
+| samples            | 1.92e+04 |
+| step               | 4.8e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.801    |
+| loss               | 0.0197   |
+| loss_q0            | 0.0197   |
+| mse                | 0.0234   |
+| mse_q0             | 0.0234   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.00467  |
+| perceptual_loss_q0 | 0.00467  |
+| samples            | 1.96e+04 |
+| step               | 4.9e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.635    |
+| loss               | 0.0156   |
+| loss_q0            | 0.0156   |
+| mse                | 0.0186   |
+| mse_q0             | 0.0186   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.00357  |
+| perceptual_loss_q0 | 0.00357  |
+| samples            | 2e+04    |
+| step               | 5e+03    |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.626    |
+| loss               | 0.0194   |
+| loss_q0            | 0.0194   |
+| mse                | 0.0233   |
+| mse_q0             | 0.0233   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.00382  |
+| perceptual_loss_q0 | 0.00382  |
+| samples            | 2.04e+04 |
+| step               | 5.1e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.739    |
+| loss               | 0.0182   |
+| loss_q0            | 0.0182   |
+| loss_q1            | 0.0179   |
+| mse                | 0.0218   |
+| mse_q0             | 0.0218   |
+| mse_q1             | 0.0174   |
+| param_norm         | 190      |
+| perceptual_loss    | 0.0038   |
+| perceptual_loss_q0 | 0.00376  |
+| perceptual_loss_q1 | 0.0195   |
+| samples            | 2.08e+04 |
+| step               | 5.2e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.638    |
+| loss               | 0.0166   |
+| loss_q0            | 0.0166   |
+| loss_q1            | 0.0177   |
+| mse                | 0.0199   |
+| mse_q0             | 0.0199   |
+| mse_q1             | 0.015    |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00349  |
+| perceptual_loss_q0 | 0.00342  |
+| perceptual_loss_q1 | 0.0289   |
+| samples            | 2.12e+04 |
+| step               | 5.3e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.594    |
+| loss               | 0.0151   |
+| loss_q0            | 0.0151   |
+| mse                | 0.0182   |
+| mse_q0             | 0.0182   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00309  |
+| perceptual_loss_q0 | 0.00309  |
+| samples            | 2.16e+04 |
+| step               | 5.4e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.639    |
+| loss               | 0.0147   |
+| loss_q0            | 0.0147   |
+| mse                | 0.0175   |
+| mse_q0             | 0.0175   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00348  |
+| perceptual_loss_q0 | 0.00348  |
+| samples            | 2.2e+04  |
+| step               | 5.5e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.622    |
+| loss               | 0.0141   |
+| loss_q0            | 0.0141   |
+| mse                | 0.0167   |
+| mse_q0             | 0.0167   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00343  |
+| perceptual_loss_q0 | 0.00343  |
+| samples            | 2.24e+04 |
+| step               | 5.6e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.669    |
+| loss               | 0.0149   |
+| loss_q0            | 0.0149   |
+| mse                | 0.0178   |
+| mse_q0             | 0.0178   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00308  |
+| perceptual_loss_q0 | 0.00308  |
+| samples            | 2.28e+04 |
+| step               | 5.7e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.773    |
+| loss               | 0.017    |
+| loss_q0            | 0.017    |
+| loss_q1            | 0.01     |
+| mse                | 0.0204   |
+| mse_q0             | 0.0205   |
+| mse_q1             | 0.00931  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00332  |
+| perceptual_loss_q0 | 0.0033   |
+| perceptual_loss_q1 | 0.0128   |
+| samples            | 2.32e+04 |
+| step               | 5.8e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.626    |
+| loss               | 0.0133   |
+| loss_q0            | 0.0133   |
+| loss_q1            | 0.00812  |
+| mse                | 0.0159   |
+| mse_q0             | 0.016    |
+| mse_q1             | 0.00749  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00284  |
+| perceptual_loss_q0 | 0.00282  |
+| perceptual_loss_q1 | 0.0106   |
+| samples            | 2.36e+04 |
+| step               | 5.9e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.66     |
+| loss               | 0.0152   |
+| loss_q0            | 0.0152   |
+| loss_q1            | 0.0284   |
+| mse                | 0.0182   |
+| mse_q0             | 0.0181   |
+| mse_q1             | 0.025    |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00362  |
+| perceptual_loss_q0 | 0.00352  |
+| perceptual_loss_q1 | 0.0423   |
+| samples            | 2.4e+04  |
+| step               | 6e+03    |
+---------------------------------
+saving model 0.9999...
+saving model 0...
+---------------------------------
+| grad_norm          | 0.823    |
+| loss               | 0.016    |
+| loss_q0            | 0.016    |
+| loss_q1            | 0.0135   |
+| mse                | 0.0192   |
+| mse_q0             | 0.0193   |
+| mse_q1             | 0.0127   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00331  |
+| perceptual_loss_q0 | 0.00324  |
+| perceptual_loss_q1 | 0.0167   |
+| samples            | 2.44e+04 |
+| step               | 6.1e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.559    |
+| loss               | 0.0139   |
+| loss_q0            | 0.0139   |
+| loss_q1            | 0.0171   |
+| mse                | 0.0166   |
+| mse_q0             | 0.0166   |
+| mse_q1             | 0.0163   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00316  |
+| perceptual_loss_q0 | 0.00311  |
+| perceptual_loss_q1 | 0.0207   |
+| samples            | 2.48e+04 |
+| step               | 6.2e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.57     |
+| loss               | 0.0135   |
+| loss_q0            | 0.0135   |
+| mse                | 0.0162   |
+| mse_q0             | 0.0162   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.0025   |
+| perceptual_loss_q0 | 0.0025   |
+| samples            | 2.52e+04 |
+| step               | 6.3e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.584    |
+| loss               | 0.0131   |
+| loss_q0            | 0.0131   |
+| mse                | 0.0157   |
+| mse_q0             | 0.0157   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00264  |
+| perceptual_loss_q0 | 0.00264  |
+| samples            | 2.56e+04 |
+| step               | 6.4e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.589    |
+| loss               | 0.0101   |
+| loss_q0            | 0.0101   |
+| mse                | 0.0119   |
+| mse_q0             | 0.0119   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00268  |
+| perceptual_loss_q0 | 0.00268  |
+| samples            | 2.6e+04  |
+| step               | 6.5e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.625    |
+| loss               | 0.00938  |
+| loss_q0            | 0.00938  |
+| mse                | 0.011    |
+| mse_q0             | 0.011    |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00282  |
+| perceptual_loss_q0 | 0.00282  |
+| samples            | 2.64e+04 |
+| step               | 6.6e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.51     |
+| loss               | 0.012    |
+| loss_q0            | 0.012    |
+| loss_q1            | 0.0111   |
+| mse                | 0.0143   |
+| mse_q0             | 0.0143   |
+| mse_q1             | 0.0104   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00251  |
+| perceptual_loss_q0 | 0.00245  |
+| perceptual_loss_q1 | 0.0138   |
+| samples            | 2.68e+04 |
+| step               | 6.7e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.52     |
+| loss               | 0.0124   |
+| loss_q0            | 0.0124   |
+| mse                | 0.015    |
+| mse_q0             | 0.015    |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00238  |
+| perceptual_loss_q0 | 0.00238  |
+| samples            | 2.72e+04 |
+| step               | 6.8e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.567    |
+| loss               | 0.012    |
+| loss_q0            | 0.012    |
+| mse                | 0.0144   |
+| mse_q0             | 0.0144   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00228  |
+| perceptual_loss_q0 | 0.00228  |
+| samples            | 2.76e+04 |
+| step               | 6.9e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.634    |
+| loss               | 0.0163   |
+| loss_q0            | 0.0163   |
+| mse                | 0.0197   |
+| mse_q0             | 0.0197   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00238  |
+| perceptual_loss_q0 | 0.00238  |
+| samples            | 2.8e+04  |
+| step               | 7e+03    |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.613    |
+| loss               | 0.0116   |
+| loss_q0            | 0.0116   |
+| loss_q1            | 0.00562  |
+| mse                | 0.014    |
+| mse_q0             | 0.014    |
+| mse_q1             | 0.00503  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00211  |
+| perceptual_loss_q0 | 0.0021   |
+| perceptual_loss_q1 | 0.00799  |
+| samples            | 2.84e+04 |
+| step               | 7.1e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.652    |
+| loss               | 0.00997  |
+| loss_q0            | 0.00998  |
+| loss_q1            | 0.00883  |
+| mse                | 0.0119   |
+| mse_q0             | 0.012    |
+| mse_q1             | 0.00712  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00212  |
+| perceptual_loss_q0 | 0.00205  |
+| perceptual_loss_q1 | 0.0157   |
+| samples            | 2.88e+04 |
+| step               | 7.2e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.535    |
+| loss               | 0.0111   |
+| loss_q0            | 0.0111   |
+| mse                | 0.0134   |
+| mse_q0             | 0.0134   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00196  |
+| perceptual_loss_q0 | 0.00196  |
+| samples            | 2.92e+04 |
+| step               | 7.3e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.512    |
+| loss               | 0.0101   |
+| loss_q0            | 0.0101   |
+| mse                | 0.0121   |
+| mse_q0             | 0.0121   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00183  |
+| perceptual_loss_q0 | 0.00183  |
+| samples            | 2.96e+04 |
+| step               | 7.4e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.536    |
+| loss               | 0.01     |
+| loss_q0            | 0.00997  |
+| loss_q2            | 0.0187   |
+| mse                | 0.012    |
+| mse_q0             | 0.012    |
+| mse_q2             | 0.0146   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00194  |
+| perceptual_loss_q0 | 0.00185  |
+| perceptual_loss_q2 | 0.0354   |
+| samples            | 3e+04    |
+| step               | 7.5e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.587    |
+| loss               | 0.0105   |
+| loss_q0            | 0.0105   |
+| mse                | 0.0127   |
+| mse_q0             | 0.0127   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00196  |
+| perceptual_loss_q0 | 0.00196  |
+| samples            | 3.04e+04 |
+| step               | 7.6e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.586    |
+| loss               | 0.0128   |
+| loss_q0            | 0.0128   |
+| mse                | 0.0155   |
+| mse_q0             | 0.0155   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00198  |
+| perceptual_loss_q0 | 0.00198  |
+| samples            | 3.08e+04 |
+| step               | 7.7e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.83     |
+| loss               | 0.0115   |
+| loss_q0            | 0.0115   |
+| loss_q1            | 0.0062   |
+| mse                | 0.0139   |
+| mse_q0             | 0.014    |
+| mse_q1             | 0.00547  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00196  |
+| perceptual_loss_q0 | 0.00194  |
+| perceptual_loss_q1 | 0.00914  |
+| samples            | 3.12e+04 |
+| step               | 7.8e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.49     |
+| loss               | 0.00986  |
+| loss_q0            | 0.00986  |
+| loss_q1            | 0.0103   |
+| mse                | 0.0119   |
+| mse_q0             | 0.0119   |
+| mse_q1             | 0.00929  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00184  |
+| perceptual_loss_q0 | 0.00181  |
+| perceptual_loss_q1 | 0.0143   |
+| samples            | 3.16e+04 |
+| step               | 7.9e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.459    |
+| loss               | 0.00807  |
+| loss_q0            | 0.00807  |
+| mse                | 0.00969  |
+| mse_q0             | 0.00969  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00156  |
+| perceptual_loss_q0 | 0.00156  |
+| samples            | 3.2e+04  |
+| step               | 8e+03    |
+---------------------------------
+saving model 0.9999...
+saving model 0...
+---------------------------------
+| grad_norm          | 0.468    |
+| loss               | 0.00663  |
+| loss_q0            | 0.00663  |
+| mse                | 0.0079   |
+| mse_q0             | 0.0079   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00153  |
+| perceptual_loss_q0 | 0.00153  |
+| samples            | 3.24e+04 |
+| step               | 8.1e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.419    |
+| loss               | 0.00718  |
+| loss_q0            | 0.00718  |
+| loss_q1            | 0.00576  |
+| mse                | 0.00859  |
+| mse_q0             | 0.00861  |
+| mse_q1             | 0.00502  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00152  |
+| perceptual_loss_q0 | 0.00148  |
+| perceptual_loss_q1 | 0.00872  |
+| samples            | 3.28e+04 |
+| step               | 8.2e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.436    |
+| loss               | 0.00749  |
+| loss_q0            | 0.00747  |
+| loss_q2            | 0.0144   |
+| mse                | 0.00901  |
+| mse_q0             | 0.00901  |
+| mse_q2             | 0.00922  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00141  |
+| perceptual_loss_q0 | 0.00132  |
+| perceptual_loss_q2 | 0.0352   |
+| samples            | 3.32e+04 |
+| step               | 8.3e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.428    |
+| loss               | 0.00645  |
+| loss_q0            | 0.00646  |
+| loss_q1            | 0.00353  |
+| mse                | 0.00769  |
+| mse_q0             | 0.00772  |
+| mse_q1             | 0.00326  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00146  |
+| perceptual_loss_q0 | 0.00145  |
+| perceptual_loss_q1 | 0.0046   |
+| samples            | 3.36e+04 |
+| step               | 8.4e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.492    |
+| loss               | 0.0106   |
+| loss_q0            | 0.0106   |
+| loss_q1            | 0.00241  |
+| mse                | 0.0128   |
+| mse_q0             | 0.0128   |
+| mse_q1             | 0.00222  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00174  |
+| perceptual_loss_q0 | 0.00174  |
+| perceptual_loss_q1 | 0.00315  |
+| samples            | 3.4e+04  |
+| step               | 8.5e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.463    |
+| loss               | 0.00618  |
+| loss_q0            | 0.00619  |
+| loss_q1            | 0.00416  |
+| mse                | 0.00739  |
+| mse_q0             | 0.00741  |
+| mse_q1             | 0.00385  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00133  |
+| perceptual_loss_q0 | 0.00131  |
+| perceptual_loss_q1 | 0.00544  |
+| samples            | 3.44e+04 |
+| step               | 8.6e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.45     |
+| loss               | 0.0068   |
+| loss_q0            | 0.00679  |
+| loss_q1            | 0.00265  |
+| loss_q2            | 0.0158   |
+| mse                | 0.00814  |
+| mse_q0             | 0.00814  |
+| mse_q1             | 0.00224  |
+| mse_q2             | 0.0131   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00147  |
+| perceptual_loss_q0 | 0.0014   |
+| perceptual_loss_q1 | 0.00431  |
+| perceptual_loss_q2 | 0.0265   |
+| samples            | 3.48e+04 |
+| step               | 8.7e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.448    |
+| loss               | 0.0071   |
+| loss_q0            | 0.0071   |
+| mse                | 0.00853  |
+| mse_q0             | 0.00853  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00138  |
+| perceptual_loss_q0 | 0.00138  |
+| samples            | 3.52e+04 |
+| step               | 8.8e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.532    |
+| loss               | 0.00691  |
+| loss_q0            | 0.00691  |
+| mse                | 0.00831  |
+| mse_q0             | 0.00831  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00134  |
+| perceptual_loss_q0 | 0.00134  |
+| samples            | 3.56e+04 |
+| step               | 8.9e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.438    |
+| loss               | 0.0073   |
+| loss_q0            | 0.0073   |
+| mse                | 0.00881  |
+| mse_q0             | 0.00881  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00125  |
+| perceptual_loss_q0 | 0.00125  |
+| samples            | 3.6e+04  |
+| step               | 9e+03    |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.449    |
+| loss               | 0.00755  |
+| loss_q0            | 0.00757  |
+| loss_q1            | 0.00459  |
+| mse                | 0.00911  |
+| mse_q0             | 0.00915  |
+| mse_q1             | 0.00409  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.0013   |
+| perceptual_loss_q0 | 0.00125  |
+| perceptual_loss_q1 | 0.00657  |
+| samples            | 3.64e+04 |
+| step               | 9.1e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.429    |
+| loss               | 0.00532  |
+| loss_q0            | 0.00531  |
+| loss_q1            | 0.0041   |
+| loss_q2            | 0.00939  |
+| mse                | 0.00634  |
+| mse_q0             | 0.00636  |
+| mse_q1             | 0.00371  |
+| mse_q2             | 0.00643  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00122  |
+| perceptual_loss_q0 | 0.00114  |
+| perceptual_loss_q1 | 0.00564  |
+| perceptual_loss_q2 | 0.0212   |
+| samples            | 3.68e+04 |
+| step               | 9.2e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.435    |
+| loss               | 0.00691  |
+| loss_q0            | 0.00691  |
+| mse                | 0.00832  |
+| mse_q0             | 0.00832  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00125  |
+| perceptual_loss_q0 | 0.00125  |
+| samples            | 3.72e+04 |
+| step               | 9.3e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.341    |
+| loss               | 0.00391  |
+| loss_q0            | 0.0039   |
+| loss_q1            | 0.00509  |
+| mse                | 0.00462  |
+| mse_q0             | 0.00462  |
+| mse_q1             | 0.00441  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00106  |
+| perceptual_loss_q0 | 0.00104  |
+| perceptual_loss_q1 | 0.0078   |
+| samples            | 3.76e+04 |
+| step               | 9.4e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.43     |
+| loss               | 0.00668  |
+| loss_q0            | 0.00668  |
+| mse                | 0.00811  |
+| mse_q0             | 0.00811  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.000929 |
+| perceptual_loss_q0 | 0.000929 |
+| samples            | 3.8e+04  |
+| step               | 9.5e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.434    |
+| loss               | 0.00635  |
+| loss_q0            | 0.00633  |
+| loss_q2            | 0.0152   |
+| mse                | 0.00767  |
+| mse_q0             | 0.00767  |
+| mse_q2             | 0.00875  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00106  |
+| perceptual_loss_q0 | 0.000948 |
+| perceptual_loss_q2 | 0.0408   |
+| samples            | 3.84e+04 |
+| step               | 9.6e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.466    |
+| loss               | 0.00667  |
+| loss_q0            | 0.00669  |
+| loss_q1            | 0.00227  |
+| mse                | 0.0081   |
+| mse_q0             | 0.00813  |
+| mse_q1             | 0.00198  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.000947 |
+| perceptual_loss_q0 | 0.000933 |
+| perceptual_loss_q1 | 0.00344  |
+| samples            | 3.88e+04 |
+| step               | 9.7e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.515    |
+| loss               | 0.00893  |
+| loss_q0            | 0.00895  |
+| loss_q1            | 0.00268  |
+| mse                | 0.0109   |
+| mse_q0             | 0.0109   |
+| mse_q1             | 0.00248  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00103  |
+| perceptual_loss_q0 | 0.00102  |
+| perceptual_loss_q1 | 0.00351  |
+| samples            | 3.92e+04 |
+| step               | 9.8e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.327    |
+| loss               | 0.00423  |
+| loss_q0            | 0.00424  |
+| loss_q1            | 0.00218  |
+| mse                | 0.00507  |
+| mse_q0             | 0.00508  |
+| mse_q1             | 0.00196  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.000868 |
+| perceptual_loss_q0 | 0.000862 |
+| perceptual_loss_q1 | 0.00309  |
+| samples            | 3.96e+04 |
+| step               | 9.9e+03  |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.402    |
+| loss               | 0.00592  |
+| loss_q0            | 0.00593  |
+| loss_q1            | 0.00268  |
+| mse                | 0.00721  |
+| mse_q0             | 0.00722  |
+| mse_q1             | 0.00235  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.00077  |
+| perceptual_loss_q0 | 0.000761 |
+| perceptual_loss_q1 | 0.00399  |
+| samples            | 4e+04    |
+| step               | 1e+04    |
+---------------------------------
+saving model 0.9999...
+saving model 0...
+---------------------------------
+| grad_norm          | 0.432    |
+| loss               | 0.00618  |
+| loss_q0            | 0.00618  |
+| loss_q1            | 0.00634  |
+| mse                | 0.00748  |
+| mse_q0             | 0.00749  |
+| mse_q1             | 0.00508  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.000962 |
+| perceptual_loss_q0 | 0.000934 |
+| perceptual_loss_q1 | 0.0114   |
+| samples            | 4.04e+04 |
+| step               | 1.01e+04 |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.34     |
+| loss               | 0.00378  |
+| loss_q0            | 0.00378  |
+| mse                | 0.00453  |
+| mse_q0             | 0.00453  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.000796 |
+| perceptual_loss_q0 | 0.000796 |
+| samples            | 4.08e+04 |
+| step               | 1.02e+04 |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.407    |
+| loss               | 0.00522  |
+| loss_q0            | 0.00522  |
+| loss_q1            | 0.00212  |
+| mse                | 0.00631  |
+| mse_q0             | 0.00632  |
+| mse_q1             | 0.00191  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.000828 |
+| perceptual_loss_q0 | 0.000822 |
+| perceptual_loss_q1 | 0.00297  |
+| samples            | 4.12e+04 |
+| step               | 1.03e+04 |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.423    |
+| loss               | 0.00504  |
+| loss_q0            | 0.00504  |
+| mse                | 0.0061   |
+| mse_q0             | 0.0061   |
+| param_norm         | 191      |
+| perceptual_loss    | 0.000792 |
+| perceptual_loss_q0 | 0.000792 |
+| samples            | 4.16e+04 |
+| step               | 1.04e+04 |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.354    |
+| loss               | 0.00422  |
+| loss_q0            | 0.00422  |
+| loss_q1            | 0.00196  |
+| mse                | 0.00508  |
+| mse_q0             | 0.00509  |
+| mse_q1             | 0.00169  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.000747 |
+| perceptual_loss_q0 | 0.00074  |
+| perceptual_loss_q1 | 0.00304  |
+| samples            | 4.2e+04  |
+| step               | 1.05e+04 |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.312    |
+| loss               | 0.00307  |
+| loss_q0            | 0.00308  |
+| loss_q1            | 0.00123  |
+| mse                | 0.00367  |
+| mse_q0             | 0.00367  |
+| mse_q1             | 0.00114  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.000678 |
+| perceptual_loss_q0 | 0.000676 |
+| perceptual_loss_q1 | 0.00162  |
+| samples            | 4.24e+04 |
+| step               | 1.06e+04 |
+---------------------------------
+---------------------------------
+| grad_norm          | 0.338    |
+| loss               | 0.00374  |
+| loss_q0            | 0.00371  |
+| loss_q1            | 0.00504  |
+| loss_q2            | 0.012    |
+| mse                | 0.00449  |
+| mse_q0             | 0.00448  |
+| mse_q1             | 0.00471  |
+| mse_q2             | 0.00966  |
+| param_norm         | 191      |
+| perceptual_loss    | 0.000698 |
+| perceptual_loss_q0 | 0.000625 |
+| perceptual_loss_q1 | 0.00634  |
+| perceptual_loss_q2 | 0.0215   |
+| samples            | 4.28e+04 |
+| step               | 1.07e+04 |
+---------------------------------

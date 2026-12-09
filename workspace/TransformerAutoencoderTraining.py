@@ -14,6 +14,22 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from collections import defaultdict
+
+def make_split(D, seed=0, val_per_subject=1):
+    """复现 train_sage 里的验证集划分，返回 (train 名单, val 名单)"""
+    rng_v = random.Random(seed)
+    by_sub = defaultdict(list)
+    for j, (sb, sq, _) in enumerate(D["meta_tr"]):
+        by_sub[int(sb)].append(j)
+    val_idx = []
+    for sb, js in sorted(by_sub.items()):
+        if val_per_subject > 0 and len(js) > val_per_subject:
+            val_idx += rng_v.sample(js, val_per_subject)
+    name = lambda j: f"S{D['meta_tr'][j][0]}-{D['meta_tr'][j][1]}"
+    tr = [name(j) for j in range(len(D["meta_tr"])) if j not in set(val_idx)]
+    return dict(train=tr, val=[name(j) for j in val_idx])
+
 def mmd_rbf(X, Y, sigma=None):
     """无偏 MMD²（高斯核）。X: [n, d]，Y: [m, d]。sigma=None 时用中位数启发式。"""
     X = X.double(); Y = Y.double()
@@ -30,20 +46,25 @@ def mmd_rbf(X, Y, sigma=None):
     return mmd.item(), sigma
 
 
-exec(open("/home/tianyi/phd/Flow_matching_unet_centroid_adv/sage_in_all.py").read())   # 函数库
+exec(open("/home/tianyi/phd/Flow_matching_unet_centroid_adv/workspace/sage_in_all.py").read())   # 函数库
 
-R = "/home/tianyi/phd/Diff-SRG/SAGE_v4_runs"
-SPLIT_FROM = "v8_swap_motion_s0"            # 用这个 SAGE 运行的 split.json，保证验证序列完全一样
-OUT = f"{R}/baseline_transformer_s0"
-FOLDS = [7]
+R = "/home/tianyi/phd/Flow_matching_unet_centroid_adv/SAGE_v4_runs"
+SPLIT_FROM = "v5_swap_s0"            # 用这个 SAGE 运行的 split.json，保证验证序列完全一样
+OUT = f"{R}/baseline_transformer_s0_action"
+FOLDS = [1, 2, 3, 4, 5, 7, 9]
 SEED = 0
 STEPS = 5500                          # 和原来的 epoch 数一样（每个 epoch 只有 1 个 batch）
 VAL_EVERY = 10
 PATIENCE = 30                         # 连续 30 次验证没变好就停（= 300 步）
 BATCH = 32
 LR = 5e-5
-TEMP_W = 1.6                          # 时间差分损失的权重（原方法的一部分，保留，但不再根据测试集调）
+TEMP_W = 1.6         # 时间差分损失的权重（原方法的一部分，保留，但不再根据测试集调）
+SAGE_DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"                 
 device = SAGE_DEVICE
+
+NUM_ACT= 6
+
+
 
 
 class PositionalEncoding(nn.Module):
@@ -80,6 +101,13 @@ class TransformerAutoencoder(nn.Module):
 def to_seq(x):
     """[N, 1, 64(多普勒), 298(时间)] → Transformer 要的 [N, 时间, 多普勒]"""
     return x.squeeze(1).transpose(1, 2)                            # 空 1：先去掉通道维，再交换最后两维
+
+def to_seq_act(c, a):
+    seq = to_seq(c)
+    oh = F.one_hot(a.long(), NUM_ACT).float()                         # [N, 6]
+    oh = oh[:, None, :].expand(-1, seq.shape[1], -1)                  # [N, 298, 6]，每一帧都一样
+    return torch.cat([seq, oh], dim=2)
+
 
 
 def to_img(y):
@@ -136,7 +164,16 @@ for fold in FOLDS:
     torch.manual_seed(SEED); np.random.seed(SEED); random.seed(SEED)
     D = load_fold_tensors(fold, device=device)                    # 训练受试者在 *_tr，测试受试者在 *_va
     names = [f"S{m[0]}-{m[1]}" for m in D["meta_tr"]]
-    split = json.load(open(f"{R}/{SPLIT_FROM}/fold_{fold}/split.json"))
+    split = make_split(D, seed=SEED)
+    f_old = f"{R}/{SPLIT_FROM}/fold_{fold}/split.json"
+    if os.path.isfile(f_old):                                   # 已有的 fold：核对
+        assert set(json.load(open(f_old))["val"]) == set(split["val"])
+        print(f"fold {fold}: 和已有 split.json 一致")
+    else:                                                       # 没有的 fold：存一份
+        os.makedirs(f"{R}/splits_s{SEED}", exist_ok=True)
+        json.dump(split, open(f"{R}/splits_s{SEED}/fold_{fold}.json", "w"), indent=1)
+        print(f"fold {fold}: 新生成，验证集 {split['val']}")
+
 
     # ---- 1. 按 SAGE 的 split.json 切出验证集（来自训练受试者）----
     val_idx = [j for j, nm in enumerate(names) if nm in split["val"]]     # 空 3：split.json 里哪个键是验证序列？
@@ -144,9 +181,9 @@ for fold in FOLDS:
     assert set(val_idx).isdisjoint(tr_idx) and len(val_idx) > 0
     print(f"\n==== fold {fold} | 训练 {len(tr_idx)} 段 | 验证 {len(val_idx)} 段 | 测试 S{fold} {len(D['x1_va'])} 段 ====")
 
-    Xtr, Ytr = to_seq(D["c_tr"][tr_idx]), to_seq(D["x1_tr"][tr_idx])       # 输入 = 仿真，目标 = 真实 GT
-    Xva, Yva = to_seq(D["c_tr"][val_idx]), to_seq(D["x1_tr"][val_idx])
-    Xte, Yte = to_seq(D["c_va"]), to_seq(D["x1_va"])                       # 测试：训练结束前一次都不用
+    Xtr = to_seq_act(D["c_tr"][tr_idx], D["a_tr"][tr_idx]); Ytr = to_seq(D["x1_tr"][tr_idx])
+    Xva = to_seq_act(D["c_tr"][val_idx], D["a_tr"][val_idx]); Yva = to_seq(D["x1_tr"][val_idx])
+    Xte = to_seq_act(D["c_va"], D["a_va"]); Yte = to_seq(D["x1_va"])
 
     model = TransformerAutoencoder(input_dim=Xtr.shape[2], output_dim=Ytr.shape[2], output_seq_len=Ytr.shape[1]).to(device)   # 空 4
     opt = torch.optim.Adam(model.parameters(), lr=LR)
@@ -204,36 +241,40 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-SAGE_CK = f"{R}/v8_swap_motion_s1/fold_{fold}/iter4000.pt"      # 主方法同一个 fold 的模型
-sage, ck = load_ckpt(SAGE_CK, device=device)
-s2i = {int(k): v for k, v in ck["subj_to_idx"].items()}
+PLOT_RUN = "v5_swap_s0"                      # 主模型
+for fold in FOLDS:
+    SAGE_CK = f"{R}/{PLOT_RUN}/fold_{fold}/iter4000.pt"
+    if not os.path.isfile(SAGE_CK):
+        print(f"fold {fold}: 没有 SAGE 模型，跳过画图")
+        continue
+    D = load_fold_tensors(fold, device=device)
+    pred = torch.from_numpy(np.load(f"{OUT}/fold_{fold}/pred_test.npy")).to(device)   # 读回已保存的预测
+    sage, ck = load_ckpt(SAGE_CK, device=device)
+    s2i = {int(k): v for k, v in ck["subj_to_idx"].items()}
 
-n_show = 6
-c, a = D["c_va"][:n_show], D["a_va"][:n_show]
-cols = [("GT", D["x1_va"][:n_show]),
-        ("Sim input", c),
-        ("Transformer", pred[:n_show])]
+    n_show = min(6, len(D["x1_va"]))
+    c, a = D["c_va"][:n_show], D["a_va"][:n_show]
+    cols = [("GT", D["x1_va"][:n_show]), ("Sim input", c), ("Transformer", pred[:n_show])]
+    with torch.no_grad():
+        sid_null = torch.full((n_show,), -1, device=device, dtype=torch.long)
+        cols.append(("SAGE (no identity)", sample_flow(sage, c, sid_null, a, steps=101, seed=0)))
+        for s in [t for t in (1, 2, 3) if t in s2i]:              # 测试受试者本人不在模型里
+            sid = torch.full((n_show,), s2i[s], device=device, dtype=torch.long)
+            cols.append((f"SAGE → S{s}", sample_flow(sage, c, sid, a, steps=101, seed=0)))
 
-with torch.no_grad():
-    sid_null = torch.full((n_show,), -1, device=device, dtype=torch.long)   # 空 9：不指定身份用哪个编号？
-    cols.append(("SAGE (no identity)", sample_flow(sage, c, sid_null, a, steps=101, seed=0)))
-    for s in [1, 2, 3]:
-        sid = torch.full((n_show,), s2i[s], device=device, dtype=torch.long)    # 空 10：受试者 s 在模型里的编号
-        cols.append((f"SAGE → S{s}", sample_flow(sage, c, sid, a, steps=101, seed=0)))
-
-fig, ax = plt.subplots(n_show, len(cols), figsize=(2.2 * len(cols), 1.6 * n_show))
-for r in range(n_show):
-    for k, (name, X) in enumerate(cols):
-        ax[r, k].imshow(X[r, 0].cpu().numpy(), aspect="auto", origin="lower", cmap="viridis")   # 空 11：第 r 段的图
-        if r == 0:
-            ax[r, k].set_title(name, fontsize=8)
-        if k == 0:
-            sub, seq, _ = D["meta_va"][r]
-            ax[r, k].set_ylabel(f"S{sub}-{seq}\naction {int(a[r]) + 1}", fontsize=7)
-        ax[r, k].set_xticks([]); ax[r, k].set_yticks([])
-plt.tight_layout()
-plt.savefig(f"{OUT}/fold_{fold}/method_grid.png", dpi=130)
-plt.close()
+    fig, ax = plt.subplots(n_show, len(cols), figsize=(2.2 * len(cols), 1.6 * n_show), squeeze=False)
+    for r in range(n_show):
+        for k, (name, X) in enumerate(cols):
+            ax[r, k].imshow(X[r, 0].cpu().numpy(), aspect="auto", origin="lower", cmap="viridis")
+            if r == 0:
+                ax[r, k].set_title(name, fontsize=8)
+            if k == 0:
+                sub, seq, _ = D["meta_va"][r]
+                ax[r, k].set_ylabel(f"S{sub}-{seq}\naction {int(a[r]) + 1}", fontsize=7)
+            ax[r, k].set_xticks([]); ax[r, k].set_yticks([])
+    plt.tight_layout()
+    plt.savefig(f"{OUT}/fold_{fold}/method_grid.png", dpi=130)
+    plt.close()
 
 
 

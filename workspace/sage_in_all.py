@@ -1,25 +1,6 @@
-"""
-SAGE 一体化文件（2026-11-26）——贴在原 notebook 最后，或 exec(open("sage_all.py").read())
 
-包含：
-  1. 通用工具   robust_norm / batch_ot_coupling / 带 guidance 的采样器 / EvalWrappedModel（修正版）
-  2. 数据       ACTION_MAP（按受试者+序列）/ build_loso_fold_data（修正版）
-  3. 模型       SAGEUNet（新模型）/ CentroidManager
-  4. 加载       build_model_from_ckpt（自动识别新旧模型）
-  5. 训练       train_sage(...)
-  6. 检查       check_cond_usage(...)   —— 模型是否在用条件（C4 比值、配对检索）
-  7. 扫描       guidance_sweep(...)     —— 条件强度 × 身份强度
-  8. 仿真检查   sim_real_nn_check(...)  —— 仿真和真实能否对上
-
-用法见文件末尾"使用示例"。
-注意：
-  - 本文件的函数都是自包含的，不依赖 notebook 里的 ODESolver
-  - 旧模型 GaitFlowVelocityModel 仍用 notebook 里原来的定义（本文件不覆盖它）
-  - get_action_map 会被本文件覆盖成按 (受试者, 序列) 查的版本
-  - torch.nn.functional 在本文件里叫 TF，不会被 notebook 里名为 F 的变量影响
-"""
 # =====================================================================
-# 0. 导入
+# 0. Imports
 # =====================================================================
 import glob
 import hashlib
@@ -41,21 +22,19 @@ import torch.optim as optim
 from scipy.ndimage import zoom
 from scipy.optimize import linear_sum_assignment
 
-import torch.nn.functional as F   # 恢复 notebook 里可能被覆盖的 F
+import torch.nn.functional as F   
 
 SAGE_DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"
 GT_ROOT_DEFAULT = "/ExtraLargeDrive/tianyi/RT-Pose-synth_v4"
 SIM_ROOT_DEFAULT = "/ExtraLargeDrive/tianyi/RT-Pose-synth_v4"
-# S9 已换成真实数据（S7 文件夹里多出来的 177–182 已删除），不再排除 S9
+
 EXCLUDE_DEFAULT = {(3, 30), (2, 13)}
-GATE_OVERRIDE = None    # 设成一个数（如 0.5）后加载的门控模型会把门固定成常数，用于"学出来的门有没有用"的消融
+GATE_OVERRIDE = None    
 
 
-# =====================================================================
-# 1. 通用工具
-# =====================================================================
+
 def robust_norm(x, low_pct=0.01, high_pct=0.98, eps=1e-8):
-    """逐样本 1–98 百分位归一化，适配 [B, C, H, W]"""
+    """Per-sample 1-98 percentile normalization, compatible with [B, C, H, W]"""
     flat = x.reshape(x.size(0), -1)
     n = flat.size(1)
     lo, _ = torch.kthvalue(flat, max(1, int(n * low_pct)), dim=1)
@@ -65,11 +44,7 @@ def robust_norm(x, low_pct=0.01, high_pct=0.98, eps=1e-8):
 
 
 def doppler_profile(x):
-    """
-    逐帧多普勒轮廓（可微）。x: [N,1,H=多普勒,W=时间]
-    权重 = 每帧减去该帧中位数后的正部分（去掉底噪和整体增益的影响）
-    返回 重心 c [N,W]（-1..1，对应 -1.25..1.25 m/s，≈ 躯干径向速度）和 展宽 s [N,W]（≈ 四肢速度范围）
-    """
+    
     w = TF.relu(x - x.median(dim=2, keepdim=True).values) + 1e-6
     f = torch.linspace(-1, 1, x.shape[2], device=x.device, dtype=x.dtype).view(1, 1, -1, 1)
     den = w.sum(2, keepdim=True)
@@ -84,13 +59,7 @@ def _pearson(a, b, eps=1e-6):
 
 
 def motion_consistency_loss(x_gen, x_ref):
-    """
-    运动一致性：生成结果的逐帧多普勒重心 / 展宽要和参考（同一段序列的原始数据）一致。
-      (1 − 相关系数)：速度曲线的形状和时序（类似余弦距离，与整体偏移无关）
-      + MSE(重心) + 0.5·MSE(展宽)：速度的绝对数值
-    这两条曲线主要反映运动，几乎不带身份，所以换身份时可以要求它们不变。
-    返回 (损失, 平均相关系数)
-    """
+    
     cg, sg = doppler_profile(x_gen)
     cr, sr = doppler_profile(x_ref)
     r = _pearson(cg, cr)
@@ -107,7 +76,7 @@ def batch_ot_coupling(x0, x1):
 
 
 class EvalWrappedModel(nn.Module):
-    """修正版：把 action_id 传给模型，is_test=False（供 ODESolver 使用）"""
+    
     def __init__(self, model):
         super().__init__()
         self.model = model
@@ -125,9 +94,9 @@ class EvalWrappedModel(nn.Module):
 def sample_flow(model, cond, subject_id, action_id, steps=50, seed=0, w_c=1.0, w_s=None,
                 batch=32, clamp=1.2):
     """
-    中点法从噪声积分到 t=1，返回 robust_norm 后的结果。
-    w_c：条件强度（guidance：v = v_空 + w_c·(v_条件 − v_空)；1 = 正常，0 = 不用条件）
-    w_s：身份强度（只对新模型有效；None = 不传）
+    Midpoint method integrates from noise to t=1, returns robust_norm result.
+    w_c: condition strength (guidance: v = v_null + w_c·(v_cond − v_null); 1 = normal, 0 = no condition)
+    w_s: identity strength (only valid for new model; None = not pass)
     """
     outs = []
     for b0 in range(0, cond.shape[0], batch):
@@ -158,9 +127,6 @@ def sample_flow(model, cond, subject_id, action_id, steps=50, seed=0, w_c=1.0, w
     return torch.cat(outs)
 
 
-# =====================================================================
-# 2. 数据
-# =====================================================================
 ACTION_MAP = {
     (1, '4'): 6, (1, '5'): 5, (1, '6'): 4, (1, '7'): 3, (1, '8'): 4,
     (2, '9'): 4, (2, '10'): 4, (2, '12'): 2, (2, '13'): 2, (2, '14'): 6, (2, '15'): 6,
@@ -170,22 +136,20 @@ ACTION_MAP = {
     (5, '48'): 1, (5, '49'): 1, (5, '50'): 1, (5, '51'): 1, (5, '52'): 2, (5, '53'): 3,
     (6, '66'): 2,
     (7, '158'): 5, (7, '159'): 5, (7, '160'): 4, (7, '161'): 6, (7, '162'): 2,
-    (7, '163'): 2, (7, '164'): 1, (7, '166'): 2, (7, '168'): 6,
+    (7, '163'): 2, (7, '164'): 1, (7, '165'): 1, (7, '166'): 2, (7, '168'): 6,
     (8, '177'): 6,
     (9, '181'): 6, (9, '182'): 6,
     (10, '236'): 5,
 }
 
 def get_action_map():
-    """按 (受试者, 序列) 的动作标签；会覆盖 notebook 里只按序列号查的旧版本"""
+    """Action labels by (subject, sequence); overrides old version that only queries by sequence number"""
     return dict(ACTION_MAP)
 
 
-# ---------------------------------------------------------------
-# 基础工具（与原版相同）
-# ---------------------------------------------------------------
+
 def _extract_seq_id_from_name(filename):
-    # 与 inf_test_gen_4Dradar_cross 一致：GT = subject{n}/{seq}.npy
+    # Consistent with inf_test_gen_4Dradar_cross: GT = subject{n}/{seq}.npy
     m = re.fullmatch(r"(\d+)\.npy", os.path.basename(filename))
     return m.group(1) if m else None
 
@@ -199,10 +163,10 @@ def _resize_batch_2d(x3d, target_hw):
 
 
 def _to_thw(arr, sub_id, seq_id, tag):
-    """转成 [T, H, W]；支持 [H,W] / [T,H,W] / [H,W,1] / [T,1,H,W]"""
+    
     arr = np.asarray(arr)
     if not np.issubdtype(arr.dtype, np.number):
-        print(f"  ✗ {tag} 不是数值: S{sub_id} Seq {seq_id}, dtype={arr.dtype}")
+        print(f"  ✗ {tag} is not a number: S{sub_id} Seq {seq_id}, dtype={arr.dtype}")
         return None
     arr = np.nan_to_num(arr.astype(np.float32), nan=0.0, posinf=0.0, neginf=0.0)
     if arr.ndim == 2:
@@ -212,7 +176,7 @@ def _to_thw(arr, sub_id, seq_id, tag):
     elif arr.ndim == 4 and arr.shape[1] == 1:
         arr = arr[:, 0]
     elif arr.ndim != 3:
-        print(f"  ✗ {tag} 维度不支持: S{sub_id} Seq {seq_id}, shape={arr.shape}")
+        print(f"  ✗ {tag} dimension not supported: S{sub_id} Seq {seq_id}, shape={arr.shape}")
         return None
     return np.ascontiguousarray(arr, dtype=np.float32)
 
@@ -222,11 +186,11 @@ def _normalize_x1_array(x1_raw, sub_id, seq_id):
 
 
 def _normalize_f_array(f_raw, sub_id, seq_id, target_hw, t_expected=None):
-    """cond 转成 [T, H_t, W_t]。若帧数对不上但最后一维等于 GT 帧数，则把最后一维当时间轴。"""
+    """Convert cond to [T, H_t, W_t]. If number of frames does not match but last dimension equals GT frame count, treat last dimension as time axis."""
     arr = np.asarray(f_raw)
     if t_expected is not None and arr.ndim == 3 and arr.shape[0] != t_expected \
             and arr.shape[-1] == t_expected:
-        print(f"  ! cond 时间轴在最后一维，已转置: S{sub_id} Seq {seq_id}, shape={arr.shape}")
+        print(f"  ! cond time axis is last, transposed: S{sub_id} Seq {seq_id}, shape={arr.shape}")
         arr = np.moveaxis(arr, -1, 0)
     arr = _to_thw(arr, sub_id, seq_id, "Cond")
     return None if arr is None else _resize_batch_2d(arr, target_hw)
@@ -240,9 +204,6 @@ def _md5(path, nbytes=1 << 20):
     return h.hexdigest()
 
 
-# ---------------------------------------------------------------
-# 动作标签：兼容多种 action_map 结构
-# ---------------------------------------------------------------
 def _num(k):
     if isinstance(k, (int, np.integer)) and not isinstance(k, bool):
         return int(k)
@@ -267,12 +228,12 @@ def _make_action_lookup(action_map):
             return by_sub_seq[key]
         return by_seq.get(int(seq_id))
 
-    print(f"动作标签: 按(受试者,序列) {len(by_sub_seq)} 条 | 只按序列 {len(by_seq)} 条")
+    print(f"Action labels: by (subject, sequence) {len(by_sub_seq)} entries | by sequence only {len(by_seq)} entries")
     return lookup
 
 
 # ---------------------------------------------------------------
-# 主函数
+# Main function
 # ---------------------------------------------------------------
 def build_loso_fold_data(
     val_subject_id,
@@ -281,10 +242,10 @@ def build_loso_fold_data(
     use_gt_as_fallback_cond=False,
     target_hw=(64, 298),
     target_subjects=(1, 2, 3, 4, 5, 7, 9),
-    exclude_seqs=None,          # 例如 {(3, 30)}：去掉标签有问题的序列
+    exclude_seqs=None,          
     return_meta=False,
     verbose=True,
-    cond_log=False,             # True: 仿真先取 log1p（真实 GT 是 dB 刻度，训练时建议打开）
+    cond_log=False,             #
 ):
     exclude_seqs = set(exclude_seqs or [])
 
@@ -298,7 +259,7 @@ def build_loso_fold_data(
 
     print(f"GT root   : {base_root}")
     print(f"Cond root : {sim_root}")
-    print(f"目标形状  : {target_hw}")
+    print(f"Target shape  : {target_hw}")
 
     def find_condition_file(sub_id, seq_id):
         subject_dir = os.path.join(sim_root, f"subject{sub_id}")
@@ -317,14 +278,14 @@ def build_loso_fold_data(
         matches |= set(glob.glob(os.path.join(subject_dir, f"*{seq_id}*", "*.npy")))
         valid = sorted(
             p for p in matches
-            if not os.path.basename(p).startswith("gt_seq_")                 # 排除 GT
-            and _extract_seq_id_from_name(p) is None                         # 排除 {seq}.npy
+            if not os.path.basename(p).startswith("gt_seq_")                 # Exclude GT
+            and _extract_seq_id_from_name(p) is None                         # Exclude {seq}.npy
             and int(seq_id) in [int(x) for x in re.findall(r"\d+", os.path.relpath(p, subject_dir))]
         )
         if len(valid) == 1:
             return valid[0], "glob"
         if len(valid) > 1:
-            print(f"  ✗ 找到多个 cond 文件: S{sub_id} Seq {seq_id}")
+            print(f"  ✗ Found multiple cond files: S{sub_id} Seq {seq_id}")
             for p in valid:
                 print(f"      {p}")
         return None, None
@@ -337,39 +298,39 @@ def build_loso_fold_data(
     for sub_id in target_subjects:
         gt_files = sorted(p for p in glob.glob(os.path.join(base_root, f"subject{sub_id}", "*.npy"))
                           if _extract_seq_id_from_name(p) is not None)
-        print(f"\n[*] Subject {sub_id}: {len(gt_files)} 个 GT 文件")
+        print(f"\n[*] Subject {sub_id}: {len(gt_files)} GT files")
 
         for gf in gt_files:
             seq_id = int(_extract_seq_id_from_name(gf))
             if (sub_id, seq_id) in exclude_seqs:
-                stats["排除"] += 1
+                stats["exclude"] += 1
                 continue
 
             h = _md5(gf)
             if h in gt_hashes:
-                print(f"  ⚠ GT 内容重复: S{sub_id} Seq {seq_id} 与 S{gt_hashes[h][0]} Seq {gt_hashes[h][1]}")
-                stats["GT 重复"] += 1
+                print(f"  ⚠ GT content duplicated: S{sub_id} Seq {seq_id} with S{gt_hashes[h][0]} Seq {gt_hashes[h][1]}")
+                stats["GT duplicate"] += 1
             gt_hashes.setdefault(h, (sub_id, seq_id))
 
             action_id = lookup_action(sub_id, seq_id)
             if action_id is None:
-                print(f"  ✗ 缺动作标签: S{sub_id} Seq {seq_id}")
-                stats["缺标签"] += 1
+                print(f"  ✗ Missing action label: S{sub_id} Seq {seq_id}")
+                stats["missing label"] += 1
                 continue
 
             cond_path, how = find_condition_file(sub_id, seq_id)
             if cond_path is None:
                 if not use_gt_as_fallback_cond:
-                    print(f"  ✗ 找不到 cond: S{sub_id} Seq {seq_id}")
-                    stats["缺 cond"] += 1
+                    print(f"  ✗ Cannot find cond: S{sub_id} Seq {seq_id}")
+                    stats["missing cond"] += 1
                     continue
-                print(f"  ! 找不到 cond，用 GT 代替: S{sub_id} Seq {seq_id}")
-                stats["GT 当 cond"] += 1
+                print(f"  ! Cannot find cond, use GT as fallback: S{sub_id} Seq {seq_id}")
+                stats["GT as cond"] += 1
 
             try:
                 x1 = _normalize_x1_array(np.load(gf), sub_id, seq_id)
                 if x1 is None:
-                    stats["GT 读取失败"] += 1
+                    stats["GT read failed"] += 1
                     continue
                 x1 = _resize_batch_2d(x1, target_hw)
 
@@ -382,16 +343,16 @@ def build_loso_fold_data(
                     f = _normalize_f_array(f_raw, sub_id, seq_id, target_hw,
                                            t_expected=x1.shape[0])
                     if f is None:
-                        stats["cond 读取失败"] += 1
+                        stats["cond read failed"] += 1
                         continue
 
                 if x1.shape != f.shape:
-                    print(f"  ✗ 形状不一致: S{sub_id} Seq {seq_id}, GT={x1.shape}, Cond={f.shape}")
-                    stats["形状不一致"] += 1
+                    print(f"  ✗ Shape mismatch: S{sub_id} Seq {seq_id}, GT={x1.shape}, Cond={f.shape}")
+                    stats["shape mismatch"] += 1
                     continue
 
                 if cond_path is not None and np.allclose(x1, f):
-                    print(f"  ⚠ cond 与 GT 数值相同: S{sub_id} Seq {seq_id} ({cond_path})")
+                    print(f"  ⚠ cond and GT have same values: S{sub_id} Seq {seq_id} ({cond_path})")
                     stats["cond==GT"] += 1
 
                 T = x1.shape[0]
@@ -401,22 +362,22 @@ def build_loso_fold_data(
                 bucket["a"].append(np.full(T, action_id, dtype=np.int64))
                 bucket["s"].append(np.full(T, sub_id, dtype=np.int64))
                 bucket["meta"] += [(sub_id, seq_id, cond_path or "GT")] * T
-                stats[f"成功({how or 'GT'})"] += 1
+                stats[f"success({how or 'GT'})"] += 1
                 if verbose:
                     tag = "Val  " if bucket is va else "Train"
-                    print(f"  ✓ {tag} S{sub_id} Seq {seq_id} | 动作 {action_id} | T={T} | "
+                    print(f"  ✓ {tag} S{sub_id} Seq {seq_id} | action {action_id} | T={T} | "
                           f"cond={'GT' if cond_path is None else os.path.relpath(cond_path, sim_root)}")
             except Exception as e:
-                print(f"  ✗ 读取失败: S{sub_id} Seq {seq_id}: {type(e).__name__}: {e}")
-                stats["异常"] += 1
+                print(f"  ✗ Read failed: S{sub_id} Seq {seq_id}: {type(e).__name__}: {e}")
+                stats["exception"] += 1
 
-    print("\n========== 汇总 ==========")
+    print("\n========== Summary ==========")
     for k, v in sorted(stats.items()):
         print(f"  {k}: {v}")
-    print(f"  训练序列 {len(tr['x1'])} | 验证序列 {len(va['x1'])}")
+    print(f"  Training sequences: {len(tr['x1'])} | Validation sequences: {len(va['x1'])}")
 
     if not tr["x1"]:
-        raise ValueError("没有加载到训练数据")
+        raise ValueError("No training data loaded")
     if not va["x1"]:
         raise ValueError(f"没有加载到留出受试者 S{val_subject_id} 的数据")
 
@@ -442,7 +403,7 @@ def build_loso_fold_data(
     return train, val
 
 # =====================================================================
-# 3. 模型
+# 3. Model
 # =====================================================================
 class SAGEGradReverse(torch.autograd.Function):
     @staticmethod
@@ -493,7 +454,7 @@ class SAGEUNet(nn.Module):
     def __init__(self, hidden_dim=256, num_subjects=10, num_domains=None, num_actions=12,
                  emb_dim=64, base_ch=64, split_ratio=0.75, use_orth=True,
                  cond_fusion="bottleneck", multiscale_adv=False, use_cond=True,
-                 adv_scope="content", adv_stats="mean", id_gate="none", gate_init=2.0,
+                 adv_scope="cond", adv_stats="mean", id_gate="none", gate_init=2.0,
                  gate_ws=False):
         super().__init__()
         num_domains = num_domains or num_subjects
@@ -501,24 +462,24 @@ class SAGEUNet(nn.Module):
         tdim = ch * 4
         self.ch = ch
         self.use_orth = use_orth
-        self.use_cond = use_cond          # False = 只用动作（消融），条件一律当作空
+        self.use_cond = use_cond          # False = use only action (ablation), condition treated as empty
         assert cond_fusion in ("bottleneck", "early")
         self.cond_fusion = cond_fusion
-        # early 融合时 skip 连接会携带 cond 的信息，必须在解码器各层也做对抗
+        # In early fusion, skip connections carry cond information, must add adversarial in decoder layers too
         self.multiscale_adv = multiscale_adv or cond_fusion == "early"
 
         self.t_mlp = nn.Sequential(nn.Linear(ch, tdim), nn.SiLU(), nn.Linear(tdim, tdim))
 
-        # U-Net 编码器（只处理 xt）
+        # U-Net encoder (processes only xt)
         self.in_conv = nn.Conv2d(2 if cond_fusion == "early" else 1, ch, 3, padding=1)
-        self.img_feat = nn.Conv2d(1, ch, 3, padding=1)     # 只给 get_features 用
+        self.img_feat = nn.Conv2d(1, ch, 3, padding=1)     # Only for get_features
         self.r0 = SAGEResBlock(ch, ch, tdim)
         self.down0 = nn.Conv2d(ch, ch, 3, stride=2, padding=1)
         self.r1 = SAGEResBlock(ch, ch * 2, tdim)
         self.down1 = nn.Conv2d(ch * 2, ch * 2, 3, stride=2, padding=1)
         self.r2 = SAGEResBlock(ch * 2, mid, tdim)
 
-        # 条件编码器：下采样到瓶颈分辨率，拼接融合
+        # Condition encoder: downsample to bottleneck resolution, concatenate and fuse
         self.cond_enc = nn.Sequential(
             nn.Conv2d(1, ch, 3, padding=1), nn.SiLU(),
             nn.Conv2d(ch, ch * 2, 3, stride=2, padding=1), nn.SiLU(),
@@ -528,55 +489,55 @@ class SAGEUNet(nn.Module):
         self.fuse = nn.Conv2d(mid * 2, mid, 1)
         self.r_fuse = SAGEResBlock(mid, mid, tdim)
 
-        # 分区
+        # partition
         self.split_im = max(8, min(mid - 8, int(round(mid * split_ratio / 8)) * 8))
         id_dim = mid - self.split_im
-        # 对抗作用范围：
-        #   adv_scope="content"：只对 content 通道做对抗（原设计）
-        #   adv_scope="all"    ：对瓶颈的全部通道做对抗，之后再用目标身份注入 identity 通道
-        #                        （否则源身份可以经 identity 通道直接漏到输出）
-        #   adv_stats="mean"    ：分类器只看通道均值
-        #   adv_stats="meanstd" ：同时看均值和标准差（身份 / 风格信息常常在二阶统计量里）
-        #   adv_scope="cond"   ：只对条件编码器的输出 cond_enc(c) 做对抗（源身份只能从条件进来；需 bottleneck 融合）
+        # Adversarial scope:
+        #   adv_scope="content"：only apply adversarial loss to content channels (original design)
+        #   adv_scope="all"    ：apply adversarial loss to all bottleneck channels, then inject target identity into identity channels
+        #                        (otherwise source identity can leak directly to output through identity channels)
+        #   adv_stats="mean"    ：classifier only looks at channel mean
+        #   adv_stats="meanstd" ：looks at both mean and standard deviation (identity/style information often resides in second-order statistics)
+        #   adv_scope="cond"   ：only apply adversarial loss to the output of the conditional encoder cond_enc(c) (source identity can only come from the condition; requires bottleneck fusion)
         assert adv_scope in ("content", "all", "cond") and adv_stats in ("mean", "meanstd")
         assert not (adv_scope == "cond" and cond_fusion != "bottleneck"), "adv_scope='cond' 需要 cond_fusion='bottleneck'"
         self.adv_scope, self.adv_stats = adv_scope, adv_stats
         adv_dim = (self.split_im if adv_scope == "content" else mid) * (2 if adv_stats == "meanstd" else 1)
         self.domain_classifier = SAGEDomainClassifier(adv_dim, num_domains)
 
-        # embedding 与 AdaIN
+        # embedding and AdaIN
         self.subject_emb = nn.Embedding(num_subjects, emb_dim)
-        self.null_subject = nn.Parameter(torch.zeros(emb_dim))   # subject_id = -1 → 空身份
+        self.null_subject = nn.Parameter(torch.zeros(emb_dim))   # subject_id = -1 → null identity
         self.action_emb = nn.Embedding(num_actions, emb_dim)
         self.proj_s = param.orthogonal(nn.Linear(emb_dim, emb_dim)) if use_orth else nn.Identity()
-        self.ada_content = nn.Linear(emb_dim, 2 * self.split_im)     # 动作 → content
-        self.ada_identity = nn.Linear(emb_dim, 2 * id_dim)           # 受试者 → identity
+        self.ada_content = nn.Linear(emb_dim, 2 * self.split_im)     # motion → content
+        self.ada_identity = nn.Linear(emb_dim, 2 * id_dim)           # subject → identity
         for lin in (self.ada_content, self.ada_identity):
             nn.init.zeros_(lin.weight)
             nn.init.zeros_(lin.bias)
 
-        # 门控身份调制（id_gate="gated"）：
+        # Gated identity modulation (id_gate="gated"):
         #   h_id = AdaIN(h, w_s · 目标身份)                     —— 作用在瓶颈全部通道（不依赖分区）
-        #   g    = sigmoid(MLP[时间嵌入, 身份嵌入, h 的通道均值])  —— 每个通道一个 0~1 的门
-        #   h    = g ⊙ h + (1 − g) ⊙ h_id                      —— g→1 保留原特征；g→0 换成目标身份调制后的特征
-        #   网络自己学：哪个时刻、哪些通道去除/保留人体特征。w_s=0 时 h_id 只做实例归一化（去掉原有的通道统计量，不注入新身份）
+        #   g    = sigmoid(MLP[time embedding, identity embedding, channel-wise mean of h])  —— 每个通道一个 0~1 的门
+        #   h    = g ⊙ h + (1 − g) ⊙ h_id                      —— g→1 keep original features; g→0 switch to target identity modulated features
+        #   network learns by itself: which time steps and channels to remove/retain human features. When w_s=0, h_id only performs instance normalization (removes original channel statistics, does not inject new identity)
         assert id_gate in ("none", "gated")
         self.id_gate = id_gate
-        self.last_gate = None          # 最近一次前向的门（detach，用于记录 / 可视化）
-        self.gate_live = None          # 最近一次前向的门（带梯度，用于门的二值化正则）
-        self.gate_override = None      # 评估用：设为一个数（如 0.5）就把门固定成常数（消融"学出来的门有没有用"）
-        self.gate_ws = gate_ws         # True：门的输入里加上身份强度 w_s
+        self.last_gate = None          # Gate from latest forward pass (detached, for recording/visualization)
+        self.gate_live = None          # Gate from latest forward pass (with grad, for gate binarization regularization)
+        self.gate_override = None      # For evaluation: set to a number (e.g., 0.5) to fix gate to constant (ablate learned gate usefulness)
+        self.gate_ws = gate_ws         # True: add identity strength w_s to gate input
         if id_gate == "gated":
             self.ada_id_all = nn.Linear(emb_dim, 2 * mid)
             nn.init.zeros_(self.ada_id_all.weight); nn.init.zeros_(self.ada_id_all.bias)
             self.gate_mlp = nn.Sequential(nn.Linear(tdim + emb_dim + mid + (1 if gate_ws else 0), mid),
                                           nn.SiLU(), nn.Linear(mid, mid))
             nn.init.zeros_(self.gate_mlp[-1].weight)
-            nn.init.constant_(self.gate_mlp[-1].bias, gate_init)     # 初始 g≈0.88：先以保留为主
+            nn.init.constant_(self.gate_mlp[-1].bias, gate_init)     # Initial g≈0.88: prioritize keeping first
 
         self.r_mid = SAGEResBlock(mid, mid, tdim)
 
-        # 解码器（skip 只来自 xt）
+        # Decoder (skip only from xt)
         self.r_up1 = SAGEResBlock(mid + ch * 2, ch * 2, tdim)
         self.r_up0 = SAGEResBlock(ch * 2 + ch, ch, tdim)
         if self.multiscale_adv:
@@ -591,7 +552,7 @@ class SAGEUNet(nn.Module):
         nn.init.zeros_(self.out[-1].weight)
         nn.init.zeros_(self.out[-1].bias)
 
-    # 训练脚本里的特征匹配损失用到
+    
     def get_features(self, x):
         return self.img_feat(x)
 
@@ -613,7 +574,7 @@ class SAGEUNet(nn.Module):
 
     def forward(self, xt, t, cond, subject_id=None, action_id=None, alpha=1.0, is_test=False,
                 id_scale=1.0):
-        """id_scale：身份注入强度（0 = 不注入目标身份，1 = 正常，>1 = 加强）"""
+        """id_scale: identity injection strength (0 = do not inject target identity, 1 = normal, >1 = enhanced)"""
         if not self.use_cond or cond is None:
             cond = torch.zeros_like(xt)
         B = xt.shape[0]
@@ -629,7 +590,7 @@ class SAGEUNet(nn.Module):
 
         inp = torch.cat([x, c], dim=1) if self.cond_fusion == "early" else x
         s0 = self.r0(self.in_conv(inp), temb)
-        s1 = self.r1(self.down0(s0), temb)
+        s1 = self.r1(self.down0(s0), temb)  
         h = self.r2(self.down1(s1), temb)
 
         ce = None
@@ -641,7 +602,7 @@ class SAGEUNet(nn.Module):
         content = h[:, :self.split_im]
         identity = h[:, self.split_im:]
 
-        # 对抗：content（会进入解码器）不应含受试者信息
+        # Adversarial: content (which will enter the decoder) should not contain subject information
         adv_src = {"content": content, "all": h, "cond": ce}[self.adv_scope]
         adv_feat = adv_src.mean(dim=(2, 3))
         if self.adv_stats == "meanstd":
@@ -649,7 +610,7 @@ class SAGEUNet(nn.Module):
         domain_logits = self.domain_classifier(SAGEGradReverse.apply(adv_feat, alpha))
         latent_semantic_feat = content.mean(dim=(2, 3))
 
-        # 身份强度可以是标量，也可以是每个样本一个值 [B]
+        # Identity strength can be a scalar or a value for each sample [B]
         ws = torch.as_tensor(id_scale, device=xt.device, dtype=torch.float32).reshape(-1)
         ws = ws.expand(B) if ws.numel() == 1 else ws
         ws_col = ws[:, None]
@@ -681,9 +642,9 @@ class SAGEUNet(nn.Module):
         h = TF.interpolate(h, size=s1.shape[-2:], mode="nearest")
         h = self.r_up1(torch.cat([h, s1], dim=1), temb)
         if self.multiscale_adv:
-            # 剥离：skip 合并后的解码器特征不应含源受试者信息
+            # Strip: the skip-merged decoder features should not contain source subject information
             logits.append(self.dc_up1(SAGEGradReverse.apply(h.mean(dim=(2, 3)), alpha)))
-            # 再注入目标受试者
+            # Re-inject the target subject
             if s_emb is not None:
                 h = self._adain(h, id_scale * self.ada_up1(s_emb))
 
@@ -695,15 +656,14 @@ class SAGEUNet(nn.Module):
                 h = self._adain(h, id_scale * self.ada_up0(s_emb))
 
         v = self.out(h)[..., :H, :W]
-        # 训练脚本对 domain_logits 做一次交叉熵：多尺度时取各层 logits 的平均
+        # The training script performs a cross-entropy on domain_logits: when using multi-scale, take the average of logits from all scales
         domain_logits = torch.stack(logits, 0).mean(0)
         return v, domain_logits, latent_semantic_feat
 
 
-# 让训练脚本里的 GaitFlowVelocityModel(...) 直接用新模型
 
 class CentroidManager:
-    """动作质心损失（与原 notebook 里的版本相同）"""
+    """Motion centroid loss (same as the version in the original notebook)"""
     def __init__(self, num_classes, feature_dim, device):
         self.num_classes = num_classes
         self.feature_dim = feature_dim
@@ -743,9 +703,7 @@ class CentroidManager:
                 self.counts[i] += 1
 
 
-# =====================================================================
-# 4. 加载 checkpoint（自动识别新旧模型）
-# =====================================================================
+
 def build_model_from_ckpt(ck, device=SAGE_DEVICE):
     sd = ck.get("model_state", ck)
     n = sd["subject_emb.weight"].shape[0]
@@ -770,19 +728,19 @@ def build_model_from_ckpt(ck, device=SAGE_DEVICE):
         name = f"SAGEUNet (fusion={fusion}, split={split_im}/{hidden}, orth={use_orth}, id_gate={id_gate})"
     else:
         if "GaitFlowVelocityModel" not in globals():
-            raise NameError("这是原模型的 checkpoint：先运行 notebook 里定义 GaitFlowVelocityModel 的 cell")
+            raise NameError("This is a checkpoint of the old model: first run the cell in the notebook that defines GaitFlowVelocityModel")
         m = globals()["GaitFlowVelocityModel"](hidden_dim=sd["encoder.weight"].shape[0],
                                                num_subjects=n, num_domains=n)
-        name = "GaitFlowVelocityModel（原模型）"
+        name = "GaitFlowVelocityModel（old model）"
     m.load_state_dict(sd, strict=True)
     m = m.to(device).eval()
     if ck.get("gate_fixed") is not None and getattr(m, "id_gate", "none") == "gated":
         m.gate_override = float(ck["gate_fixed"])
-        print(f"（这个模型训练时门固定为 {ck['gate_fixed']}）")
+        print(f"(The gate was fixed to {ck['gate_fixed']} during training of this model)")
     if GATE_OVERRIDE is not None and getattr(m, "id_gate", "none") == "gated":
         m.gate_override = GATE_OVERRIDE
-        print(f"⚠ 门被固定为常数 {GATE_OVERRIDE}（GATE_OVERRIDE；消融用，测完记得改回 None）")
-    print(f"模型: {name} | 条件来源: {ck.get('cond_source', 'sim')} | 迭代 {ck.get('iter', '?')}")
+        print(f"⚠ The gate is fixed to the constant {GATE_OVERRIDE} (GATE_OVERRIDE; for ablation, remember to set back to None after testing)")
+    print(f"Model: {name} | Condition source: {ck.get('cond_source', 'sim')} | Iteration {ck.get('iter', '?')}")
     return m
 
 
@@ -793,14 +751,14 @@ def load_ckpt(path, device=SAGE_DEVICE):
 
 def load_fold_tensors(fold, gt_root=GT_ROOT_DEFAULT, sim_root=SIM_ROOT_DEFAULT, cond_log=True,
                       exclude=EXCLUDE_DEFAULT, cond_source="sim", device=SAGE_DEVICE):
-    """返回 dict：训练 / 留出的 x1、cond（已 robust_norm 的 [N,1,H,W]）、动作(0~5)、受试者、meta"""
+   
     train, val, meta_tr, meta_va = build_loso_fold_data(
         fold, base_root=gt_root, sim_root=sim_root, use_gt_as_fallback_cond=False,
         exclude_seqs=exclude, cond_log=cond_log, return_meta=True, verbose=False)
     if cond_source == "gt":
         train = (train[0], train[0].copy(), train[2], train[3])
         val = (val[0], val[0].copy(), val[2], val[3])
-        print("⚠ 诊断模式：条件 = 真实 GT")
+        print("⚠ Diagnostic mode: condition = real GT")
 
     def T(a):
         return robust_norm(torch.from_numpy(np.ascontiguousarray(a)).float().unsqueeze(1).to(device))
@@ -813,7 +771,7 @@ def load_fold_tensors(fold, gt_root=GT_ROOT_DEFAULT, sim_root=SIM_ROOT_DEFAULT, 
 
 
 # =====================================================================
-# 5. 训练
+# 5. Training
 # =====================================================================
 def train_sage(results_dir, folds=(7,), model_type="new", cond_fusion="early", split_ratio=0.75,
                use_orth=True, action_only=False, cond_source="sim", dann_lambda=0.1,
@@ -827,44 +785,47 @@ def train_sage(results_dir, folds=(7,), model_type="new", cond_fusion="early", s
                eval_every=100, eval_n_noise=8, val_seqs_per_subject=1, log_heldout=False,
                gt_root=GT_ROOT_DEFAULT, sim_root=SIM_ROOT_DEFAULT, device=SAGE_DEVICE):
     """
-    model_type : "new" = SAGEUNet；"old" = notebook 里的 GaitFlowVelocityModel
-    cond_source: "sim" = 仿真条件；"gt" = 诊断用（条件 = 真实 GT，不能写进论文）
-    消融：dann_lambda=0（不加对抗）/ split_ratio=0.8（4:1）/ use_orth=False / action_only=True
-    对抗（标准 DANN 写法）：
-      adv_weight  ：域分类器自身损失的权重（分类器始终正常学习"这是谁"）
-      dann_lambda ：GRL 反转强度上限，只控制传回特征提取部分的反向梯度；0 = 不反转（λ=0 对照）
-      旧写法把整个域损失乘以 1e-4，分类器几乎学不动，对抗形同虚设
-    质心损失：
-      cent_weight ：权重（原来 0.002，梯度被其他损失淹没；建议 0.05 左右）
-      cent_t_min  ：只在 t > cent_t_min 的样本上计算（t 小时 xt 几乎全是噪声，特征无法反映动作）
-    eval_every : 每隔多少轮记录一次损失曲线（固定噪声和时间点）
-    val_seqs_per_subject : 从每个训练受试者里留出几段序列做验证集（只有 1 段的受试者不留）；
-                           0 = 不划验证集。验证集不参与训练，用来看过拟合、定迭代次数
-    log_heldout : 是否同时记录测试受试者的损失（默认 False：测试集训练中不看）
-    id_gate     : "none" = 原来的分区 AdaIN 身份注入；"gated" = 门控身份调制（见 SAGEUNet 里的说明）
-    gate_init   : 门的初始偏置（2.0 → g≈0.88；0.0 → g=0.5）
-    gate_lr     : 门控模块（gate_mlp、ada_id_all）单独的学习率；None = 与 lr 相同。
-                  Adam 每步最多移动约 lr，lr=3e-5 时 4000 步最多移动 0.12，门几乎学不动，建议 1e-3
-    身份交换训练（swap_frac > 0 时打开）：
-      训练开始前，只用本 fold 的训练序列（不含验证集和测试受试者）训练两个卷积分类器并冻结：
-        身份分类器（训练受试者）、动作分类器（6 类）
-      每个 batch 另取 swap_frac 比例的样本，把身份换成另一个训练受试者，t ~ U(swap_t)，
-      对模型预测的 x1 加两个损失（没有真实答案，所以不用流匹配损失）：
-        swap_weight     × CE(身份分类器(x1_pred), 目标身份)   —— 换成目标身份
-        swap_act_weight × CE(动作分类器(x1_pred), 原动作)     —— 动作不能变
-      swap_warmup 轮之后才开始。评估时必须换一个独立训练的分类器（否则是自己验证自己）
-    加强版（推荐：swap_loss="proto", n_guides=3, guide_augment=True, gate_bin=0.05, gate_ws=True, swap_ws=(1,2)）：
-      swap_loss="proto" ：用特征距离代替硬分类（不会很快饱和），并显式惩罚"还像源受试者"：
-                          身份  (1 − cos(目标中心)) + relu(cos(源中心) − cos(目标中心) + swap_margin)
-                          动作  (1 − cos(原动作中心))
-      n_guides / guide_augment：几个分类器集成、训练分类器时用强增强（更难被"骗过"）
-      gate_bin ：门的二值化正则 mean(g·(1−g))，推动每个通道要么保留、要么替换
-      gate_ws  ：门的输入加上 w_s；swap_ws：交换样本的 w_s 在这个范围里随机（让 w_s>1 也在训练范围内）
-    gate_fixed : 训练时把门固定成常数（如 0.5）= "全通道身份调制、不学门"的消融
-    motion_weight : 交换样本的运动一致性损失权重（逐帧多普勒重心 / 展宽与原数据一致；见 motion_consistency_loss）
-                    身份可以换，运动不能变 → 模型不能靠"不用条件"来过关。建议 0.1
-    swap_src_weight : proto 损失里"远离源身份"那一项的权重（1 = 原样；0 = 去掉，只要求像目标）
-    返回：各 fold 的 last.pt 路径；损失曲线存在 fold_x/history.json
+    model_type: "new" = SAGEUNet; "old" = GaitFlowVelocityModel (as referenced in the notebook).
+cond_source: "sim" = simulated condition; "gt" = for diagnostic purposes (uses real ground truth as the condition; cannot be included in the final paper).
+Ablation settings: dann_lambda=0 (no adversarial training) / split_ratio=0.8 (4:1 ratio) / use_orth=False / action_only=True.
+Adversarial training (standard DANN implementation):
+adv_weight: Weight for the domain classifier's own loss (the classifier always learns to identify "who it is" normally).
+dann_lambda: The upper limit for the Gradient Reversal Layer (GRL) inversion strength; it only controls the gradients backpropagated to the feature extractor. A value of 0 means no inversion (used as a baseline/control).
+(Note: In the previous implementation, the entire domain loss was multiplied by 1e-4, which effectively prevented the classifier from learning, rendering the adversarial mechanism useless.)
+Centroid loss:
+cent_weight: Weight (previously 0.002, but the gradient was overwhelmed by other losses; a value around 0.05 is recommended).
+cent_t_min: Calculated only for samples where t > cent_t_min (at small t, xt consists almost entirely of noise, and features cannot accurately reflect the action).
+eval_every: Frequency (in training iterations) for recording loss curves (using fixed noise and time points).
+val_seqs_per_subject: Number of sequences held out from each training subject to form the validation set (subjects with only one sequence are excluded); 0 = no validation set created. The validation set is not used for training; it serves to monitor for overfitting and determine the number of iterations.
+log_heldout : Whether to log the loss for test subjects (default: False; the test set is not consulted during training).
+id_gate     : "none" = original partitioned AdaIN identity injection; "gated" = gated identity modulation (see the description in SAGEUNet).
+gate_init   : Initial bias for the gate (2.0 → g ≈ 0.88; 0.0 → g = 0.5).
+gate_lr     : Separate learning rate for the gating modules (gate_mlp, ada_id_all); if None, it defaults to the global `lr`.
+
+
+Since Adam moves by at most approximately `lr` per step, a value of `lr=3e-5` would result in a maximum shift of 0.12 over 4,000 steps—making the gate effectively untrainable. A value of `1e-3` is recommended.
+Identity-swap training (enabled when `swap_frac > 0`):
+
+Before training begins, two convolutional classifiers are trained—using only the training sequences from the current fold (excluding the validation set and test subjects)—and then frozen:
+An identity classifier (for training subjects) and an action classifier (for 6 action classes).
+
+For each batch, a proportion of samples defined by `swap_frac` undergoes identity swapping, where the identity is replaced by that of another training subject (sampled via `t ~ U(swap_t)`).
+Two additional losses are applied to the model's prediction, `x1_pred` (note: since there is no ground truth for the swapped identity, flow-matching loss is not used):
+`swap_weight`     × CE(identity_classifier(x1_pred), target_identity)   — enforcing the target identity.
+`swap_act_weight` × CE(action_classifier(x1_pred), original_action)     — ensuring the action remains unchanged.
+This process begins only after `swap_warmup` epochs. During evaluation, a separately trained classifier must be used (otherwise, it would be self-validation).
+Enhanced version (Recommended: `swap_loss="proto"`, `n_guides=3`, `guide_augment=True`, `gate_bin=0.05`, `gate_ws=True`, `swap_ws=(1,2)`):
+`swap_loss="proto"`: Uses feature distance instead of hard classification (to avoid premature saturation) and explicitly penalizes resemblance to the source subject:
+Identity: $(1 - \cos(\text{target\_center})) + \text{relu}(\cos(\text{source\_center}) - \cos(\text{target\_center}) + \text{swap\_margin})$
+Action: $(1 - \cos(\text{original\_action\_center}))$
+`n_guides` / `guide_augment`: Employs an ensemble of classifiers; uses strong augmentation during classifier training (making them harder to "fool").
+`gate_bin`: A binarization regularizer for the gate, defined as $\text{mean}(g \cdot (1-g))$, which encourages each channel to be either retained or replaced.
+`gate_ws`: Includes $w_s$ in the gate input; `swap_ws`: Randomizes the $w_s$ value for swapped samples within this range (ensuring that $w_s > 1$ is also covered during training).
+`gate_fixed`: Keeps the gate constant (e.g., 0.5) during training—an ablation study representing "full-channel identity modulation without learning the gate."
+`motion_weight`: The weight for the motion consistency loss applied to swapped samples (ensuring that the frame-wise Doppler centroid and spread remain consistent with the original data; see `motion_consistency_loss`).
+Identity can be swapped, but motion must remain unchanged—this prevents the model from "cheating" by ignoring the conditioning input. Recommended value: 0.1.
+`swap_src_weight`: The weight assigned to the "distance from source identity" term within the `proto` loss (1 = original behavior; 0 = omitted, requiring only similarity to the target).
+Returns: Paths to `last.pt` for each fold; loss curves are saved in `fold_x/history.json`.
     """
     assert iterations > dann_warmup, "iterations 必须大于 dann_warmup，否则对抗损失不会生效"
     results_dir = Path(results_dir)
@@ -884,7 +845,7 @@ def train_sage(results_dir, folds=(7,), model_type="new", cond_fusion="early", s
         assert fold not in set(D["s_tr"].tolist()), "留出受试者出现在训练集里"
         subjects = sorted(np.unique(D["s_tr"]).tolist())
         subj_to_idx = {int(s): i for i, s in enumerate(subjects)}
-        # 验证集：每个训练受试者留出 val_seqs_per_subject 段（只有 1 段的受试者不留）
+        # Validation set: hold out val_seqs_per_subject sequences per training subject (subjects with 1 sequence don't hold out)
         rng_v = random.Random(seed)
         by_sub = defaultdict(list)
         for j, (sb, sq, _) in enumerate(D["meta_tr"]):
@@ -948,7 +909,7 @@ def train_sage(results_dir, folds=(7,), model_type="new", cond_fusion="early", s
         gate_params = [p_ for n_, p_ in vf.named_parameters() if n_.startswith(("gate_mlp.", "ada_id_all."))]
         if gate_params and gate_lr is not None:
             gid = {id(p_) for p_ in gate_params}
-            # 门控参数不加权重衰减：L2 会把门的权重和偏置拉回 0，也就是把门拉回 sigmoid(0)=0.5
+            # No weight decay on gate params: L2 would pull gate weights and bias toward 0, i.e., gate toward sigmoid(0)=0.5
             opt = optim.Adam([{"params": [p_ for p_ in vf.parameters() if id(p_) not in gid], "lr": lr,
                                "weight_decay": 1e-4},
                               {"params": gate_params, "lr": gate_lr, "weight_decay": 0.0}])
@@ -957,7 +918,7 @@ def train_sage(results_dir, folds=(7,), model_type="new", cond_fusion="early", s
             opt = optim.Adam(vf.parameters(), lr=lr, weight_decay=1e-4)
         sched = optim.lr_scheduler.CosineAnnealingLR(opt, T_max=iterations)
 
-        # 固定的评估噪声和时间点：曲线只反映模型变化，不受随机采样影响
+        # Fixed evaluation noise and time steps: curves only reflect model changes, unaffected by random sampling
         g_eval = torch.Generator(device=device).manual_seed(seed + 12345)
 
         def _fixed(x):
@@ -985,7 +946,7 @@ def train_sage(results_dir, folds=(7,), model_type="new", cond_fusion="early", s
                     se = se.clamp(min=0)
                 xte = (1 - te) * x0e + te * reps
                 tot, cnt = 0.0, 0
-                for b0 in range(0, len(xte), 64):          # 分块，避免显存不够
+                for b0 in range(0, len(xte), 64):          # Process in chunks to avoid GPU memory issues
                     sl = slice(b0, b0 + 64)
                     pv = vf(xt=xte[sl], t=te[sl].reshape(-1), action_id=ae[sl], cond=ce[sl],
                             subject_id=se[sl], alpha=0.0)[0]
@@ -1019,7 +980,7 @@ def train_sage(results_dir, folds=(7,), model_type="new", cond_fusion="early", s
                     ds = torch.rand(batch_size, device=device) < subj_drop
                     sub_in = torch.where(ds, torch.full_like(sub, -1), sub)
 
-            # GRL 强度：warmup 前为 0（分类器照常学习，但不反转），之后线性升到 dann_lambda
+            # GRL strength: 0 before warmup (classifier learns normally but no reversal), then linearly increase to dann_lambda
             lam = 0.0 if i < dann_warmup else dann_lambda * min(1.0, (i - dann_warmup + 1) / dann_warmup)
             alpha = lam
             pred_v, dom_logits, feat = vf(xt=xt, t=t.squeeze(), action_id=act, cond=cond,
@@ -1050,7 +1011,7 @@ def train_sage(results_dir, folds=(7,), model_type="new", cond_fusion="early", s
                 k = max(2, int(round(batch_size * swap_frac)))
                 js = torch.randint(0, len(X1), (k,), device=device)
                 x1s, cs, as_, ss = X1[js], FC[js], A[js], S[js]
-                tgt = (ss + 1 + torch.randint(0, n_sub - 1, (k,), device=device)) % n_sub   # 一定 ≠ 原身份
+                tgt = (ss + 1 + torch.randint(0, n_sub - 1, (k,), device=device)) % n_sub   # Must be ≠ original identity
                 ts = (swap_t[0] + (swap_t[1] - swap_t[0]) * torch.rand(k, device=device)).reshape(-1, 1, 1, 1)
                 xts = (1 - ts) * torch.randn_like(x1s) + ts * x1s
                 wss = swap_ws[0] + (swap_ws[1] - swap_ws[0]) * torch.rand(k, device=device)
@@ -1184,7 +1145,7 @@ def plot_history(run_dirs, fold=7, out="loss_curves.png", smooth=1):
 
 
 # =====================================================================
-# 6. 检查：模型是否在用条件
+# 6. Inspection: Check if model uses condition
 # =====================================================================
 def _mse_per(a, b):
     return ((a - b) ** 2).flatten(1).mean(1)
@@ -1276,7 +1237,7 @@ def check_cond_usage(ckpt, fold=7, cond_source="sim", steps=50, seed=0, save_fig
 
 
 # =====================================================================
-# 7. 扫描：条件强度 × 身份强度（新模型，训练时需 cond_drop / subj_drop > 0）
+# 7. Scan: condition strength × identity strength (new model, requires cond_drop / subj_drop > 0 during training)
 # =====================================================================
 def _clf_feat(x):
     x = x.detach().cpu().numpy()[:, 0]
@@ -1349,7 +1310,7 @@ def guidance_sweep(ckpt, fold=7, w_c_list=(0.0, 0.5, 1.0, 1.5, 2.0, 3.0), w_s_li
 
 
 # =====================================================================
-# 7b. 身份测试：用留出受试者的条件生成（避免记忆训练数据的混淆）
+# 7b. Identity test: generate using held-out subject condition (avoid confusion from memorizing training data)
 # =====================================================================
 def identity_test_heldout(ckpt, fold=7, w_c=1.0, w_s_list=(0.0, 1.0, 2.0), n_repeat=3, steps=50, seed=0,
                           gt_root=GT_ROOT_DEFAULT, sim_root=SIM_ROOT_DEFAULT, device=SAGE_DEVICE):
@@ -1370,11 +1331,11 @@ def identity_test_heldout(ckpt, fold=7, w_c=1.0, w_s_list=(0.0, 1.0, 2.0), n_rep
     idx_to_subj = {v: k for k, v in subj_to_idx.items()}
     D = load_fold_tensors(fold, gt_root, sim_root, device=device)
 
-    # 受试者分类器：训练受试者 + 留出受试者的真实雷达
+    # Subject classifier: training subjects + held-out subject's real radar
     X_all = torch.cat([D["x1_tr"], D["x1_va"]])
     y_all = np.concatenate([D["s_tr"], D["s_va"]]).astype(int)
-    # class_weight="balanced"：各受试者序列数差别很大（S7 有 9 段，S4 只有 1 段），
-    # 不平衡时分类器会把拿不准的样本偏向大类，"判成源"会被高估
+    # class_weight="balanced": subject sequence counts vary greatly (S7 has 9 sequences, S4 has only 1),
+    # With imbalance, classifier biases uncertain samples toward large class, "classified as source" gets overestimated
     clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=3000, C=0.5, class_weight="balanced"))
     feats = _clf_feat(X_all)
     loo = cross_val_predict(clf, feats, y_all, cv=LeaveOneOut())
@@ -1409,7 +1370,7 @@ def identity_test_heldout(ckpt, fold=7, w_c=1.0, w_s_list=(0.0, 1.0, 2.0), n_rep
 
 
 # =====================================================================
-# 7c. 更可靠的身份测量：切窗口 + 小卷积网络 + 按序列分组验证
+# 7c. More reliable identity measurement: windowing + small CNN + sequence-wise validation
 # =====================================================================
 def make_windows(x, win=64, stride=32):
     """x: [N,1,H,W] → [N*K,1,H,win]，返回窗口和每个窗口所属的样本编号"""
@@ -1468,7 +1429,7 @@ def train_probe(x, y, n_cls, epochs=150, lr=1e-3, seed=0, device=SAGE_DEVICE, wi
             if augment:
                 xb = _augment_windows(xb)
             else:
-                shift = torch.randint(-2, 3, (1,)).item()                 # 轻微多普勒平移增强
+                shift = torch.randint(-2, 3, (1,)).item()                 # Slight Doppler shift augmentation
                 xb = torch.roll(xb, shifts=shift, dims=2)
             loss = TF.cross_entropy(net(xb), yw[idx], weight=weight)
             opt.zero_grad(); loss.backward(); opt.step()
@@ -1500,7 +1461,7 @@ class ProtoGuide:
 
     def cos(self, x):
         e = TF.normalize(probe_embed(self.net, x) - self.mu, dim=1)
-        return e @ self.P.t()                                 # [N, 类别]
+        return e @ self.P.t()                                 # [N, num_classes]
 
 
 def probe_logits(net, x, n_cls, win=64, stride=32):
@@ -1582,7 +1543,7 @@ def identity_test_cnn(ckpt, fold=7, w_c=1.0, w_s_list=(0.0, 1.0, 2.0), n_repeat=
 
 
 # =====================================================================
-# 8. 仿真和真实能否对上（与模型无关）
+# 8. Can simulation and real match (model-independent)
 # =====================================================================
 def sim_real_nn_check(fold=7, sim_log=True, gt_root=GT_ROOT_DEFAULT, sim_root=SIM_ROOT_DEFAULT):
     train, val = build_loso_fold_data(fold, base_root=gt_root, sim_root=sim_root,
@@ -1610,69 +1571,69 @@ def sim_real_nn_check(fold=7, sim_log=True, gt_root=GT_ROOT_DEFAULT, sim_root=SI
         return (A[M.argmax(1)] == A).mean()
 
     chance = sum((A == a).mean() ** 2 for a in np.unique(A))
-    print(f"动作最近邻（去零多普勒带，随机约 {chance:.0%}）：真实→真实 {acc(PX, PX, True):.0%} | "
-          f"仿真→仿真 {acc(PC, PC, True):.0%} | 仿真→真实 {acc(PC, PX, False):.0%}")
+    print(f"Action nearest neighbor (zero Doppler band removed, random ~{chance:.0%}): real→real {acc(PX, PX, True):.0%} | "
+          f"sim→sim {acc(PC, PC, True):.0%} | sim→real {acc(PC, PX, False):.0%}")
 
 
 # =====================================================================
-# 使用示例（在 notebook 里逐个运行）
+# Usage example (run one by one in notebook)
 # =====================================================================
-# 1) 训练新模型（仿真条件，early 融合），只跑 fold 7
+# 1) Train new model (simulation condition, early fusion), only run fold 7
 # paths = train_sage("/home/tianyi/phd/Diff-SRG/SAGE_v4_runs/main_new", folds=[7])
 #
-# 2) 诊断：拿真实 GT 当条件，看新结构有没有能力用条件
+# 2) Diagnosis: use real GT as condition, check if new structure can utilize condition
 # paths = train_sage(".../SAGE_v4_runs/oracle_new", folds=[7], cond_source="gt")
 # check_cond_usage(paths[7], fold=7, cond_source="gt")
 #
-# 3) 检查主模型是否在用条件
+# 3) Check if main model uses condition
 # check_cond_usage("/home/tianyi/phd/Diff-SRG/SAGE_v4_runs/main_new/fold_7/last.pt", fold=7)
 #
-# 4) 只用动作的消融
+# 4) Ablation using only action
 # train_sage(".../SAGE_v4_runs/action_only", folds=[7], action_only=True)
 #
-# 5) 条件强度 × 身份强度
+# 5) Condition strength × identity strength
 # guidance_sweep(".../SAGE_v4_runs/main_new/fold_7/last.pt", fold=7)
 #
-# 4b) 损失曲线（训练集 vs 留出受试者；可以同时画多个实验）
+# 4b) Loss curves (training set vs held-out subjects; can plot multiple experiments)
 # plot_history({"main": ".../main_s0", "lambda0": ".../lambda0_s0"}, fold=7)
 #
-# 5b) 身份测试（用留出受试者的条件，避免记忆的混淆）
+# 5b) Identity test (use held-out subject condition, avoid memory confusion)
 # identity_test_heldout(".../SAGE_v4_runs/main_new/fold_7/last.pt", fold=7)
 #
-# 5c) 更可靠的身份测量：先验证分类器，再测生成结果
+# 5c) More reliable identity measurement: validate classifier first, then test generation results
 # validate_probe(fold=7)
 # identity_test_cnn(".../fold_7/last.pt", fold=7)
 #
 # 
 #
-# 7) 仿真和真实能否对上
+# 7) Can simulation and real match
 # sim_real_nn_check(fold=7, sim_root="/ExtraLargeDrive/tianyi/RT-Pose-synth_v4")
 
 
 # =====================================================================
-# 10. 按存档点在验证集上评估（选迭代次数用，不碰测试受试者）
+# 10. Evaluate on validation set by checkpoint (for iteration selection, no test subjects)
 # =====================================================================
 @torch.no_grad()
 def eval_checkpoints(run_dir, fold=7, steps=50, n_seed=2, n_train_ref=16, seed=0, out_prefix=None,
                      gt_root=GT_ROOT_DEFAULT, sim_root=SIM_ROOT_DEFAULT, device=SAGE_DEVICE):
     """
-    对 run_dir/fold_x/iter*.pt 逐个评估，只用验证集（训练受试者里留出的序列，见 split.json），
-    另加一小部分训练序列做参照。测试受试者 S{fold} 完全不用。
-    指标：
-      val_mse      ：生成 vs GT（真条件，n_seed 个噪声平均）—— 选模型看这个，越低越好
-      val_mse_zero ：条件置零时的生成误差
-      val_gain     ：val_mse_zero − val_mse（>0 说明条件确实帮到了生成）
-      val_c4       ：换条件的输出变化 / 换噪声的输出变化（越大越在用条件）
-      val_own      ：生成结果离自己 GT 比离别人 GT 近的比例（随机 50%）
-      tr_c4        ：训练序列上的 C4（参照）
-    返回 list[dict]，并保存 {out_prefix}.csv 和 {out_prefix}.png
+    Evaluate run_dir/fold_x/iter*.pt sequentially, using only validation set (held-out sequences from training subjects, see split.json),
+    plus a small training sequence subset as reference. Test subject S{fold} is completely unused.
+    Metrics:
+      val_mse      : generation vs GT (real condition, avg over n_seed noise) -- select model by this, lower is better
+      val_mse_zero : generation error when condition is zeroed
+      val_gain     : val_mse_zero − val_mse (>0 means condition helps generation)
+      val_c4       : output change with different condition / output change with different noise (higher = uses condition more)
+      val_own      : proportion of generation closer to own GT than others' GT (random 50%)
+      tr_c4        : C4 on training sequences (reference)
+    Returns list[dict] and saves {out_prefix}.csv and {out_prefix}.png
     """
     fold_dir = Path(run_dir) / f"fold_{fold}"
     split = json.loads((fold_dir / "split.json").read_text())
     val_names, tr_names = set(split["val"]), set(split["train"])
     ckpts = sorted(fold_dir.glob("iter*.pt"), key=lambda p: int(re.findall(r"\d+", p.stem)[0]))
     if not ckpts:
-        raise FileNotFoundError(f"{fold_dir} 下没有 iter*.pt")
+        raise FileNotFoundError(f"No iter*.pt found in {fold_dir}")
 
     D = load_fold_tensors(fold, gt_root, sim_root, device=device)
     names = [f"S{m[0]}-{m[1]}" for m in D["meta_tr"]]
@@ -1680,10 +1641,10 @@ def eval_checkpoints(run_dir, fold=7, steps=50, n_seed=2, n_train_ref=16, seed=0
     ti = [j for j, nm in enumerate(names) if nm in tr_names]
     random.Random(seed).shuffle(ti)
     ti = sorted(ti[:n_train_ref])
-    assert vi, "split.json 里的验证序列在数据里找不到"
+    assert vi, "Validation sequences in split.json not found in data"
     assert not any(int(D["meta_tr"][j][0]) == fold for j in vi + ti)
-    print(f"验证序列 {len(vi)}: {[names[j] for j in vi]}")
-    print(f"训练参照 {len(ti)} 段 | 存档点 {len(ckpts)} 个 | 测试受试者 S{fold} 不参与")
+    print(f"Validation sequences {len(vi)}: {[names[j] for j in vi]}")
+    print(f"Training reference {len(ti)} sequences | {len(ckpts)} checkpoints | Test subject S{fold} not included")
 
     def subset(idx):
         t = torch.tensor(idx, device=device)
@@ -1694,7 +1655,7 @@ def eval_checkpoints(run_dir, fold=7, steps=50, n_seed=2, n_train_ref=16, seed=0
 
     def c4_and_mse(model, s2i, x1, c, a, s, nseed):
         sid = torch.tensor([s2i[v] for v in s], device=device)
-        p = torch.roll(torch.arange(len(x1), device=device), 1)      # 换成另一段序列的条件
+        p = torch.roll(torch.arange(len(x1), device=device), 1)      # Replace with condition from another sequence
         gens = [sample_flow(model, c, sid, a, steps=steps, seed=seed + 1000 * k) for k in range(nseed)]
         g_true = gens[0]
         g_seed = gens[1] if nseed > 1 else sample_flow(model, c, sid, a, steps=steps, seed=seed + 1000)
@@ -1751,7 +1712,7 @@ def eval_checkpoints(run_dir, fold=7, steps=50, n_seed=2, n_train_ref=16, seed=0
 
 
 # =====================================================================
-# 11. 特征层面的身份测试：content 特征里还剩多少"这是谁"的信息
+# 11. Identity test at feature level: how much "who is this" info remains in content features
 # =====================================================================
 @torch.no_grad()
 def _extract_bottleneck(model, x1, c, a, t_list, n_noise, seed, device, batch=64):
@@ -1783,15 +1744,7 @@ def _extract_bottleneck(model, x1, c, a, t_list, n_noise, seed, device, batch=64
 
 def feature_identity_probe(ckpts, fold=7, t_list=(0.5, 0.7, 0.9), n_noise=8, seed=0,
                            gt_root=GT_ROOT_DEFAULT, sim_root=SIM_ROOT_DEFAULT, device=SAGE_DEVICE):
-    """
-    ckpts: {名字: checkpoint 路径}，例如 {"λ=0": ..., "λ=0.1": ...}
-    在模型瓶颈层的 content 特征上，重新训练一个线性分类器（逻辑回归），用"留一段序列"交叉验证：
-      身份准确率（content）：越低 = content 里身份信息越少（对抗想要的）
-      动作准确率（content）：应该保持高 = 动作信息没被一起去掉
-      身份准确率（identity 部分）：参照
-    输入 = 真实 GT 加噪到时刻 t + 仿真条件（和训练时一样）；包含留出受试者 S{fold}。
-    只保留 ≥2 段序列的受试者（否则没法按序列交叉验证）。报告平衡准确率，随机 = 1/类别数。
-    """
+    
     from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import balanced_accuracy_score
     from sklearn.model_selection import LeaveOneGroupOut
@@ -1849,7 +1802,7 @@ def feature_identity_probe(ckpts, fold=7, t_list=(0.5, 0.7, 0.9), n_noise=8, see
 
 
 # =====================================================================
-# 12. 仿真条件里有没有身份信息？（决定对抗该加在哪里）
+# 12. Does simulation condition contain identity info? (determines where to add adversarial loss)
 # =====================================================================
 def _cnn_cv(X, labels, n_splits=5, epochs=150, seed=0, device=SAGE_DEVICE):
     """卷积分类器 + 按序列分组交叉验证，返回 (平衡准确率, 每段预测, 类别列表)"""
@@ -1884,18 +1837,7 @@ def _cond_enc_feats(model, c, n_chunk=8):
 
 def cond_identity_probe(fold=7, ckpts=None, n_splits=5, epochs=150, seed=0,
                         gt_root=GT_ROOT_DEFAULT, sim_root=SIM_ROOT_DEFAULT, device=SAGE_DEVICE):
-    """
-    在三种输入上测"能认出是谁"和"能认出什么动作"（都按序列分组交叉验证，平衡准确率）：
-      ① 真实雷达 GT（参照：身份信息的上限）
-      ② 原始仿真条件（卷积分类器，和测真实雷达的完全一样）
-      ③ 各模型的条件编码器输出 cond_enc(c)（线性分类器；ckpts={名字: 路径}，可选）
-    读法：
-      ② 身份 ≈ 随机 → 仿真条件几乎不带身份，源身份进不来，对抗没有对象；
-                     论文改为"身份由我们指定和控制"
-      ② 身份明显 > 随机 → 条件带身份，对抗应加在 cond_enc 输出上（而不是整个 content）
-    注意：受试者做的动作不完全一样，身份分类器可能借动作"作弊"；所以同时报告动作准确率，
-         并列出每个受试者的动作，方便判断。
-    """
+    
     from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import balanced_accuracy_score
     from sklearn.model_selection import LeaveOneGroupOut
@@ -1907,7 +1849,7 @@ def cond_identity_probe(fold=7, ckpts=None, n_splits=5, epochs=150, seed=0,
     subs = np.concatenate([D["s_tr"], D["s_va"]]).astype(int)
     acts = torch.cat([D["a_tr"], D["a_va"]]).cpu().numpy() + 1
     n_seq = Counter(subs.tolist())
-    keep = np.array([n_seq[s] >= 2 for s in subs])           # 只有 1 段的受试者没法交叉验证
+    keep = np.array([n_seq[s] >= 2 for s in subs])           # Subjects with only 1 sequence cannot cross-validate
     kt = torch.tensor(np.where(keep)[0], device=device)
     X, C, subs, acts = X[kt], C[kt], subs[keep], acts[keep]
     n_s, n_a = len(set(subs.tolist())), len(set(acts.tolist()))
@@ -1951,17 +1893,13 @@ def cond_identity_probe(fold=7, ckpts=None, n_splits=5, epochs=150, seed=0,
 
 
 # =====================================================================
-# 13. 门控可视化：网络在什么时刻、哪些通道保留 / 去除人体特征
+# 13. Gate visualization: when and which channels does network keep/remove human features
 # =====================================================================
 @torch.no_grad()
 def gate_profile(ckpt, fold=7, t_list=(0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95),
                  target="own", seed=0, save_fig="gate_profile", gt_root=GT_ROOT_DEFAULT,
                  sim_root=SIM_ROOT_DEFAULT, device=SAGE_DEVICE):
-    """
-    只适用于 id_gate="gated" 的模型。
-    target: "own" = 用训练受试者自己的身份；"null" = 空身份；"swap" = 换成另一个训练受试者
-    输出：每个 t 的平均门值（1 = 保留原特征，0 = 换成目标身份调制），以及 通道 × t 的热图
-    """
+    
     model, ck = load_ckpt(ckpt, device)
     assert getattr(model, "id_gate", "none") == "gated", "这个模型没有门控（id_gate='none'）"
     s2i = {int(k): v for k, v in ck["subj_to_idx"].items()}
@@ -1970,7 +1908,7 @@ def gate_profile(ckpt, fold=7, t_list=(0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 
     sid = torch.tensor([s2i[int(s)] for s in D["s_tr"]], device=device)
     if target == "null":
         sid = torch.full_like(sid, -1)
-    elif target == "swap":                                   # 换成另一个训练受试者（和交换训练时一样）
+    elif target == "swap":                                   # Replace with another training subject (same as during training swap)
         sid = (sid + 1) % len(s2i)
     g_gen = torch.Generator(device=device).manual_seed(seed)
     rows = []
@@ -1980,7 +1918,7 @@ def gate_profile(ckpt, fold=7, t_list=(0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 
         model(xt=xt, t=torch.full((len(x1),), float(t), device=device), cond=c, subject_id=sid,
               action_id=a, alpha=0.0, is_test=False)
         rows.append(model.last_gate.mean(0).cpu().numpy())
-    G = np.stack(rows)                                   # [len(t), 通道]
+    G = np.stack(rows)                                   # [len(t), num_channels]
     print(f"门值（1 = 保留原特征，0 = 换成目标身份调制） | 身份 = {target}")
     for t, r in zip(t_list, G):
         print(f"  t={t:<5} 平均 {r.mean():.2f} | 最小 {r.min():.2f} | 最大 {r.max():.2f} | "
@@ -2006,17 +1944,12 @@ def gate_profile(ckpt, fold=7, t_list=(0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 
 
 
 # =====================================================================
-# 14. 运动一致性检查：仿真 / 生成结果的速度曲线和真实雷达对得上吗？
+# 14. Motion consistency check: does velocity curve of simulation/generation match real radar?
 # =====================================================================
 @torch.no_grad()
 def motion_check(fold=7, ckpt=None, w_s=1.0, steps=50, seed=0, gt_root=GT_ROOT_DEFAULT,
                  sim_root=SIM_ROOT_DEFAULT, device=SAGE_DEVICE):
-    """
-    逐帧多普勒重心曲线（≈ 躯干径向速度）的相关系数：
-      ① 仿真 vs 同一段真实        ② 仿真 vs 另一段真实（对照，随机水平）
-      ③ 生成 vs 同一段真实（给了 ckpt 才算；留出受试者用空身份，训练受试者用自己的身份）
-    ① 明显高于 ② → 仿真里的速度信息能逐段对上，运动一致性约束有意义（也是物理约束的依据）
-    """
+    
     D = load_fold_tensors(fold, gt_root, sim_root, device=device)
     model = s2i = None
     if ckpt:
@@ -2042,18 +1975,14 @@ def motion_check(fold=7, ckpt=None, w_s=1.0, steps=50, seed=0, gt_root=GT_ROOT_D
             res.update(gen_own=r_g.mean().item(), gen_other=r_go.mean().item())
         print(line)
         out[name] = res
-    print("读法：'自己' 明显高于 '别的' → 速度曲线能逐段对上。仿真那一行决定运动一致性 / 物理约束值不值得做。")
+    
     return out
 
 
 @torch.no_grad()
 def motion_align_check(fold=7, max_lag=60, scales=(0.8, 0.9, 1.0, 1.1, 1.25), gt_root=GT_ROOT_DEFAULT,
                        sim_root=SIM_ROOT_DEFAULT, device=SAGE_DEVICE):
-    """
-    仿真和真实的速度曲线对不上，是不是时间没对齐？
-    对每段序列，在 时间平移（±max_lag 帧，10 帧 = 1 秒）× 时间缩放（scales）× 正负号 中找相关系数最大的组合。
-    对照：同样的搜索用在"仿真 vs 别的序列的真实"上（搜索本身也会抬高相关，必须和对照比）。
-    """
+    
     D = load_fold_tensors(fold, gt_root, sim_root, device=device)
     x1 = torch.cat([D["x1_tr"], D["x1_va"]]); c = torch.cat([D["c_tr"], D["c_va"]])
     meta = list(D["meta_tr"]) + list(D["meta_va"])
@@ -2098,15 +2027,12 @@ def motion_align_check(fold=7, max_lag=60, scales=(0.8, 0.9, 1.0, 1.1, 1.25), gt
 
 
 # =====================================================================
-# 15. 身份编辑：把真实录制的身份换掉，运动保留
+# 15. Identity editing: replace identity from real recording, keep motion
 # =====================================================================
 @torch.no_grad()
 def edit_flow(model, x_real, cond, subject_id, action_id, t0=0.5, steps=50, seed=0, w_s=1.0, w_c=1.0,
               batch=32, clamp=1.2):
-    """
-    真实谱图加噪到 t0：x = (1−t0)·噪声 + t0·x_real，再从 t0 积分到 1（中点法），身份换成 subject_id。
-    t0 越大保留的原始信息越多（运动更像，身份也更难改）；t0 越小改得越多。
-    """
+   
     outs = []
     n_steps = max(1, int(round(steps * (1 - t0))))
     for b0 in range(0, x_real.shape[0], batch):
@@ -2139,19 +2065,7 @@ def edit_flow(model, x_real, cond, subject_id, action_id, t0=0.5, steps=50, seed
 def identity_edit_test(ckpt, fold=7, t0_list=(0.3, 0.5, 0.7), w_s=1.0, n_repeat=2, steps=50, seed=0,
                        probe_epochs=150, source="real", gt_root=GT_ROOT_DEFAULT, sim_root=SIM_ROOT_DEFAULT,
                        device=SAGE_DEVICE):
-    """
-    源 = 留出受试者 S{fold} 的真实录制（生成模型没见过这个人）。对每个 t0、每个目标身份：
-      判成源   ：编辑后仍被认成 S{fold} 的比例（越低越好）
-      判成目标 ：被认成目标的比例（越高越好）
-      运动 r   ：编辑后和原录制的逐帧多普勒重心相关系数（越高 = 运动保留得越好）
-      MSE      ：编辑后和原录制的差别
-    身份分类器用全部受试者的真实雷达训练（包括这几段 S{fold} 原始录制本身），
-    所以对"还像源"非常敏感 —— 这是一个偏严格的测试。
-    对照行"空身份"：只加噪再还原、不指定身份，看单靠加噪去噪能去掉多少源身份。
-    source="real"：从真实录制出发（身份编辑）；source="sim"：从仿真条件出发（把仿真当成"近似噪声"的起点），
-                   运动 r 和 MSE 仍然和真实录制比较。
-    动作准确率：独立动作分类器（全部真实数据、强增强）判成正确动作的比例。
-    """
+    
     model, ck = load_ckpt(ckpt, device)
     s2i = {int(k): v for k, v in ck["subj_to_idx"].items()}
     i2s = {v: k for k, v in s2i.items()}
@@ -2204,29 +2118,21 @@ def identity_edit_test(ckpt, fold=7, t0_list=(0.3, 0.5, 0.7), w_s=1.0, n_repeat=
     plt.xlabel("Class")
     plt.ylabel("Proportion")
     plt.legend([f"t0={t0} {tname}"])
-    #保存在当前目录下，文件名包含 t0 和目标身份
+    # Save in current directory, filename includes t0 and target identity
     plt.savefig(f"./t0_{t0}_target_{tname}.png")
     print(f"Saved plot to ./t0_{t0}_target_{tname}.png")
     plt.close()
-    print("\n读法：好的编辑 = 判成源低、判成目标高、运动 r 高。和'空身份'那一行比："
-          "\n      指定目标后判成源明显更低 → 是身份调制在去除源身份，而不只是加噪去噪的效果。")
+    
     return rows
 
 
 # =====================================================================
-# 16. 动作保持：换身份 / 调身份强度时，生成结果的动作变不变？
+# 16. Motion preservation: does action change when identity/identity strength is modified?
 # =====================================================================
 def action_preservation_test(ckpt, fold=7, w_s_list=(0.0, 1.0, 2.0), w_c=1.0, n_repeat=2, steps=50, seed=0,
                              probe_epochs=150, probe_seed=123, gt_root=GT_ROOT_DEFAULT,
                              sim_root=SIM_ROOT_DEFAULT, device=SAGE_DEVICE):
-    """
-    独立的动作分类器（全部受试者真实雷达训练，强增强，种子与训练时的分类器不同）。
-    源 = 留出受试者 S{fold}；对每个目标身份、每个 w_s 生成，报告：
-      动作准确率 ：判成正确动作的比例（随机 = 1/动作数）
-      动作一致性 ：和"空身份、w_s=0"的生成结果判成同一个动作的比例
-                   —— 不依赖分类器准不准，只看换身份后动作判断变没变（越高 = 动作保持得越好）
-    同时给出：真实 S{fold} 录制的动作准确率（分类器训练时见过，偏高，只作上限参照）
-    """
+    
     model, ck = load_ckpt(ckpt, device)
     s2i = {int(k): v for k, v in ck["subj_to_idx"].items()}
     i2s = {v: k for k, v in s2i.items()}
@@ -2246,7 +2152,7 @@ def action_preservation_test(ckpt, fold=7, w_s_list=(0.0, 1.0, 2.0), w_c=1.0, n_
         return [probe_predict(net, sample_flow(model, c, sid, a, steps, seed + r, w_c=w_c, w_s=w_s), 6)[0]
                 for r in range(n_repeat)]
 
-    ref = gen_pred(-1, 0.0)                       # 参照：空身份、w_s=0
+    ref = gen_pred(-1, 0.0)                       # Reference: null identity, w_s=0
     targets = [(-1, "空身份")] + [(i, f"S{i2s[i]}") for i in sorted(i2s)]
     print(f"{'目标':>6} {'w_s':>4} | {'动作准确率':>8} {'动作一致性':>8}")
     rows = []
@@ -2273,14 +2179,8 @@ R = "/home/tianyi/phd/Diff-SRG/SAGE_v4_runs"
 
 def cond_action_test(ckpt, fold=7, n_repeat=2, steps=50, seed=0, probe_epochs=150, probe_seed=123,
                      gt_root=GT_ROOT_DEFAULT, sim_root=SIM_ROOT_DEFAULT, device=SAGE_DEVICE):
-    """
-    对每段序列 i，找一段动作不同的序列 j（优先同一个受试者），生成三种：
-      ① 标签 i + 条件 i（正常）
-      ② 标签 i + 条件 j（冲突：标签说 i 的动作，条件是 j 的动作）
-      ③ 标签 j + 条件 j（参照）
-    用独立动作分类器判断 ② 跟着谁：判成 j 的动作 → 模型从条件里取了动作信息；判成 i 的动作 → 只听标签。
-    训练受试者和留出受试者都测（训练受试者用自己的身份，留出受试者用空身份）。
-    """
+    
+
     model, ck = load_ckpt(ckpt, device)
     s2i = {int(k): v for k, v in ck["subj_to_idx"].items()}
     D = load_fold_tensors(fold, gt_root, sim_root, device=device)
@@ -2309,71 +2209,89 @@ def cond_action_test(ckpt, fold=7, n_repeat=2, steps=50, seed=0, probe_epochs=15
         res = dict(normal_label=f(p_norm, ai), conflict_follow_label=f(p_conf, ai),
                    conflict_follow_cond=f(p_conf, aj), ref_follow=f(p_ref, aj))
         out[name] = res
-        print(f"\n{name}（{n} 段）")
-        print(f"  ① 标签 i + 条件 i：判成动作 i {res['normal_label']:.0%}")
-        print(f"  ② 标签 i + 条件 j：判成标签的动作 {res['conflict_follow_label']:.0%} | "
-              f"判成条件的动作 {res['conflict_follow_cond']:.0%}")
-        print(f"  ③ 标签 j + 条件 j：判成动作 j {res['ref_follow']:.0%}")
-    print("\n读法：② 里'判成条件的动作'明显高于随机（约 17%）、且和'判成标签的动作'相当 → 模型确实从条件里取了动作信息；"
-          "\n      接近随机 → 动作只来自标签，条件只提供别的东西。")
+        print(f"\n{name} ({n} sequences)")
+        print(f"  ① Label i + condition i: classified as action i {res['normal_label']:.0%}")
+        print(f"  ② Label i + condition j: classified as label's action {res['conflict_follow_label']:.0%} | "
+              f"classified as condition's action {res['conflict_follow_cond']:.0%}")
+        print(f"  ③ Label j + condition j: classified as action j {res['ref_follow']:.0%}")
+    print("\nInterpretation: in ②, 'classified as condition's action' clearly higher than random (~17%) and comparable to 'classified as label's action' → model indeed extracts action info from condition;"
+          "\n      close to random → action only from label, condition provides other attributes.")
 
 
 
 def cond_attribute_test(ckpt, fold=7, steps=50, seed=0, gt_root=GT_ROOT_DEFAULT,
                         sim_root=SIM_ROOT_DEFAULT, device=SAGE_DEVICE):
-    """
-    标签、身份、噪声都固定，只把条件从 i 换成 j（随机配对），看输出的哪些属性跟着条件变：
-      能量      ：整张谱图的平均强度
-      展宽      ：多普勒展宽的时间平均（≈ 四肢速度范围 / 动作幅度）
-      重心      ：多普勒重心的时间平均（≈ 平均径向速度，靠近 / 远离）
-      能量包络  ：逐帧能量随时间的曲线（≈ 动作的时间结构）
-    对每个属性：corr(条件的变化量, 输出的变化量)，跨序列计算。显著为正 → 这个属性从条件传到了输出。
-    同时给出"真实 GT 的变化量"和"条件变化量"的相关，看这个属性在仿真里是不是本来就和真实一致（才有用）。
-    """
+   
     model, ck = load_ckpt(ckpt, device)
     s2i = {int(k): v for k, v in ck["subj_to_idx"].items()}
     D = load_fold_tensors(fold, gt_root, sim_root, device=device)
 
     def attrs(x):
         c_, s_ = doppler_profile(x)
-        env = x.mean(dim=2)[:, 0]                                    # [N, W] 逐帧能量
-        return dict(能量=x.mean(dim=(1, 2, 3)), 展宽=s_.mean(1), 重心=c_.mean(1), 包络=env)
+        env = x.mean(dim=2)[:, 0]                                    # [N, W] frame-wise energy
+        return dict(energy=x.mean(dim=(1, 2, 3)), spectral_width=s_.mean(1), centroid=c_.mean(1), envelope=env)
 
     def corr(a, b):
         a = a - a.mean(); b = b - b.mean()
         return float((a * b).sum() / (a.norm() * b.norm() + 1e-8))
 
     out = {}
-    for name, x1, c, a, subs in [("训练受试者", D["x1_tr"], D["c_tr"], D["a_tr"], D["s_tr"]),
-                                 (f"留出 S{fold}", D["x1_va"], D["c_va"], D["a_va"], D["s_va"])]:
+    for name, x1, c, a, subs in [("Training subjects", D["x1_tr"], D["c_tr"], D["a_tr"], D["s_tr"]),
+                                 (f"Held-out S{fold}", D["x1_va"], D["c_va"], D["a_va"], D["s_va"])]:
         n = len(x1)
         sid = torch.tensor([s2i.get(int(v), -1) for v in subs], device=device)
         j = torch.roll(torch.arange(n, device=device), 1)
         g_i = sample_flow(model, c, sid, a, steps=steps, seed=seed)
         g_j = sample_flow(model, c[j], sid, a, steps=steps, seed=seed)
         Ac, Acj, Ag, Agj, Ax, Axj = attrs(c), attrs(c[j]), attrs(g_i), attrs(g_j), attrs(x1), attrs(x1[j])
-        print(f"\n{name}（{n} 段）     条件→输出    条件 vs 真实（这个属性仿真准不准）")
+        print(f"\n{name} ({n} sequences)     condition→output    condition vs real (how accurately simulation captures this attribute)")
         res = {}
-        for k in ["能量", "展宽", "重心"]:
+        for k in ["energy", "spectral width", "centroid"]:
             dc = Acj[k] - Ac[k]; dg = Agj[k] - Ag[k]; dx = Axj[k] - Ax[k]
             r_cg, r_cx = corr(dc, dg), corr(dc, dx)
             res[k] = (r_cg, r_cx)
-            print(f"  {k:<6}            {r_cg:>6.2f}         {r_cx:>6.2f}")
-        # 包络：逐段比较时间曲线的相关（输出包络 vs 条件包络；条件包络 vs 真实包络）
-        r_env_g = _pearson(Ag["包络"], Ac["包络"]).mean().item()
-        r_env_gj = _pearson(Agj["包络"], Acj["包络"]).mean().item()
-        r_env_x = _pearson(Ax["包络"], Ac["包络"]).mean().item()
-        print(f"  能量包络（时间曲线）  输出跟条件 r = {(r_env_g + r_env_gj) / 2:.2f} | 条件跟真实 r = {r_env_x:.2f}")
-        res["包络"] = ((r_env_g + r_env_gj) / 2, r_env_x)
+            print(f"  {k:<18}            {r_cg:>6.2f}         {r_cx:>6.2f}")
+        # Envelope: compare temporal curve correlation segment-wise (output envelope vs condition envelope; condition envelope vs real envelope)
+        r_env_g = _pearson(Ag["envelope"], Ac["envelope"]).mean().item()
+        r_env_gj = _pearson(Agj["envelope"], Acj["envelope"]).mean().item()
+        r_env_x = _pearson(Ax["envelope"], Ac["envelope"]).mean().item()
+        print(f"  Energy envelope (temporal curve)  output follow condition r = {(r_env_g + r_env_gj) / 2:.2f} | condition follow real r = {r_env_x:.2f}")
+        res["envelope"] = ((r_env_g + r_env_gj) / 2, r_env_x)
         out[name] = res
-    print("\n读法：'条件→输出' 明显为正 = 条件把这个属性带进了输出；"
-          "\n      只有当 '条件 vs 真实' 也为正时，这个属性才对生成真实数据（包括没见过的人）有用。")
+    print("\nInterpretation: 'condition→output' clearly positive = condition brings this attribute into output;"
+          "\n      only when 'condition vs real' is also positive does this attribute help generate real data (including unseen subjects).")
 
 
 
 
 
 #ck = f"{R}/v8_swap_motion_s1/fold_7/iter4000.pt"
-#identity_edit_test(ck, fold=7, t0_list=(0.3, 0.5, 0.7), source="real")   # 从真实录制出发
+#identity_edit_test(ck, fold=7, t0_list=(0.3, 0.5, 0.7), source="real")   # Starting from real recording
+
+
+
+import json, shutil
+#R = "/home/tianyi/phd/Flow_matching_unet_centroid_adv/SAGE_v4_runs"   # First confirm v5_main_s0 is in this directory
+#RUN = f"{R}/v5_cent_0.05_s0"
+
+#cfg = json.load(open(f"{RUN}/config.json"))
+
+
+#shutil.copy(f"{RUN}/config.json", f"{RUN}/config_fold_.json")      # Backup: train_sage will overwrite config.json
+
+#kwargs = {k: v for k, v in cfg.items() if k != "folds"}
+#train_sage(RUN, **kwargs)        
+
+#R = "/home/tianyi/phd/Flow_matching_unet_centroid_adv/SAGE_v4_runs"
+#cfg = json.load(open(f"{R}/v5_cent05_s0_261205/config_fold7.json"))      # Backup; use config.json if missing
+#cfg.update(cent_weight=0.002, cent_t_min=0.0, dann_warmup = 1000)                    # Ensure return to main model centroid settings
+
+
+#lam = 0.1
+#cfg["dann_lambda"] = lam
+#kwargs = {k: v for k, v in cfg.items() if k != "folds"}
+#print(lam, {k: kwargs[k] for k in ["dann_lambda", "adv_weight", "dann_warmup", "cent_weight", "swap_frac"]})
+#train_sage(f"{R}/v5_dann{str(lam).replace('.', '')}_s0_adv_scope_cond", folds=[7], **kwargs)
+
 
 
