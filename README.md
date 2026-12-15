@@ -40,9 +40,11 @@ python eval_all_methods.py
 python plot_all_methods.py
 ```
 
-# 4. Model Setups
+# 4. Model Architecture
 
 ![Major design of the architecture, including the ](/image.png)
+
+Our model follows the flow-matching framework, which underlies trecent state-of-the-art image generators. Whereas recent flow-matching models typically adopt a Diffusion Transformer (DiT) backbone, we use a U-Net, which we found more stable for learning the latent representation of Doppler spectrograms. The U-Net has three resolution levels, and the deepest level has 256 channels. At the bottleneck, we split these 256 channels into two branches: an identity branch, which encodes subject-specific characteristics, and a content branch, which encodes the action. Each branch is modulated by adaptive layer normalization (AdaLN) conditioned on both the timestep and its corresponding embedding: the identity embedding for the identity branch and the action embedding for the content branch. We train the network with the conditional optimal-transport (OT) probability path, regressing the velocity field, and generate samples by integrating the learned velocity field from noise to data.
 
 
 
