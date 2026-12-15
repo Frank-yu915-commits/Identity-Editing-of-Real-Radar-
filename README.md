@@ -118,7 +118,7 @@ python plot_all_methods.py
 
 | With simulation | Without simulation |
 |:---:|:---:|
-| ![With sim](RESULTSSSSSSSSSSSSS/figures_edit_ablation_WITH_SIMULATION/edit_grid_fold3_v5_cent05_s0_261205_seed0.png) | ![Without sim](RESULTSSSSSSSSSSSSS/figures_edit_ablation_NO_SIMULATION/edit_grid_fold3_v5_cent05_s0_261205_seed0.png) |
+| ![With sim](RESULTSSSSSSSSSSSSS/figures_edit_ablation_WITH_SIMULATION/edit_grid_fold3_v5_cent05_s0_261205_seed0.png) | ![Without sim](RESULTSSSSSSSSSSSSS/figures_edit_ablation_NO_SIMULATION/edit_grid_fold3_v5_cent05_nosim_s0_seed0.png) |
 | *Identity editing, held-out S3 (t0 = 0.5, v5_cent05_s0_261205, seed 1)* | *Identity editing, held-out S3 (t0 = 0.5, v5_cent05_nosim_s0, seed 1)* |
 
 *Columns: Source (real), → null, → S1, → S2, → S4, → S5, → S7, → S9. Top row: target (real example); rows below: S3-20 to S3-23, action 2. "no a2" = the target subject has no recording of action 2.*
