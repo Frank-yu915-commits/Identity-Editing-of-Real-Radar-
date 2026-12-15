@@ -62,7 +62,7 @@ All experiments use leave-one-subject-out (LOSO) cross-validation over seven sub
 | RT-Pose | S6 | Indoor (Studio) | 2 | 0 / 0 / 0 / 0 / 0 / 2 | Train LOSO| ✓ |
 | RT-Pose | S7 | Indoor (Studio) | 9 | 1 / 3 / 0 / 1 / 2 / 2 | **Downstream Test** | ✓ |
 | RT-Pose | S8 | Indoor (Studio) | 2 | 0 / 0 / 0 / 0 / 2 / 0 | **Downstream Test** | ✓ |
-| Midas | S1 | Indoor (Lab) | 1 | 0 / 0 / 0 / 1 / 0 / 0 | **Test (unseen)** | — |
+| Midas | S1 | Indoor (Lab) | 1 | 0 / 0 / 0 / 1 / 0 / 0 | **Downstream Test** | — |
 | **Total (train, LOSO split)** | **6 subjects / 8 in total** | **3 environments** | **36** | **7 / 10 / 2 / 8 / 5 / 7** | | |
 
 
