@@ -95,3 +95,53 @@ python plot_all_methods.py
 | Action kept ↑ | 0.55 | 0.61 |
 
 *Removal over evaluable folds; differences within run-to-run noise (≈ ±0.1).*
+
+
+# Qualitative Results
+
+## 1. Main results (on 7 folds)
+
+![Held-out subject S3: generated Doppler spectrograms](figures/main_results_S3.png)
+
+*Figure: Held-out subject S3, generated Doppler spectrograms. Columns: GT, Sim input, Transformer + action, Diffusion + action, SAGE, SAGE w/o sim. Rows: S3-20 / S3-21 / S3-22 / S3-23 (action 2), S3-24 (action 4), S3-25 (action 5).*
+
+**Observations:**
+
+- **Transformer + Action** collapses to a static spectrogram, even with action labels.
+- **Diffusion + Action** recovers faint swings in some recordings (S3-20, S3-22), but most of the structure is lost.
+- **SAGE** produces realistic swings and texture for every action, with or without the simulation input. This shows SAGE generates during training, consistent with its lowest MMD in all 7 folds.
+
+---
+
+## 2. Ablation: How does the simulation input influence the generation outcome?
+
+| With simulation | Without simulation |
+|:---:|:---:|
+| ![With sim](figures/edit_S3_with_sim.png) | ![Without sim](figures/edit_S3_no_sim.png) |
+| *Identity editing, held-out S3 (t0 = 0.5, v5_cent05_s0_261205, seed 1)* | *Identity editing, held-out S3 (t0 = 0.5, v5_cent05_nosim_s0, seed 1)* |
+
+*Columns: Source (real), → null, → S1, → S2, → S4, → S5, → S7, → S9. Top row: target (real example); rows below: S3-20 to S3-23, action 2. "no a2" = the target subject has no recording of action 2.*
+
+**Observations:**
+
+- Most edits are nearly identical with and without simulation.
+- Even where the target never performed the action (→ S1, → S4, → S9), which is where simulation should help most, it brings no visible benefit.
+- → S9 fails in both: blurred with simulation, fragmented without. S9 has only two training recordings, both of one action.
+- Consistent with the 7-fold metrics: **simulation is not needed**.
+
+---
+
+## 3. Ablation: How does the orthogonal constraint influence the generation outcome?
+
+| No orthogonal constraint | With orthogonal constraint |
+|:---:|:---:|
+| ![No orth](figures/edit_S3_no_orth.png) | ![With orth](figures/edit_S3_with_orth.png) |
+| *Identity editing, held-out S3 (t0 = 0.5, v5_cent05_nosim_s0_no_orth)* | *Identity editing, held-out S3 (t0 = 0.5, v5_cent05_nosim_s0)* |
+
+*Same layout as Section 2.*
+
+**Orthogonal constraint: effect limited to artifacts**
+
+- Little improvement on identity or action metrics (7 folds).
+- Fold 3, → S5: fewer block artifacts with the constraint, consistent across 4 sampling seeds.
+- Edits towards the other targets are nearly identical.
