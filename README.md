@@ -52,7 +52,7 @@ Our model follows the flow-matching framework, which underlies trecent state-of-
 
 ## Data & Training
 
-All experiments use leave-one-subject-out (LOSO) cross-validation over seven subjects. In each fold, one subject is held out completely: the generator and the identity and action probes are trained only on the other six. Subjects 8 and 10 are the same person and have only two recordings, so they are never trained on; they are kept as an extra unseen test subject, together with Midas S1 and S2.
+All experiments use leave-one-subject-out (LOSO) cross-validation over seven subjects. In each fold, one subject is held out completely: the generator and the identity and action probes are trained only on the other six. Subjects 8 and 10 are the same person and have only two recordings, so they are never trained on; they are kept as an extra unseen test subject, together with Midas S1.
 
 | Dataset | Subject | Environment | No. recordings | Activities (A1–A6) | Role in fixed split | Held out in LOSO |
 |---|:---:|---|:---:|:---:|:---:|:---:|
