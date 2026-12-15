@@ -40,9 +40,29 @@ python eval_all_methods.py
 python plot_all_methods.py
 ```
 
-### 4. Model Setups
+# 4. Model Setups
 
 ![Major design of the architecture, including the ](/image.png)
+
+
+
+# Experiments
+
+## Data & Training
+
+All experiments use leave-one-subject-out (LOSO) cross-validation over seven subjects. In each fold, one subject is held out completely: the generator and the identity and action probes are trained only on the other six. Subjects 8 and 10 are the same person and have only two recordings, so they are never trained on; they are kept as an extra unseen test subject, together with Midas S1 and S2.
+
+| Dataset | Subject | Environment | No. recordings | Activities (A1–A6) | Role in fixed split | Held out in LOSO |
+|---|:---:|---|:---:|:---:|:---:|:---:|
+| RT-Pose | S1 | Indoor (Lab) | 5 | 0 / 0 / 1 / 2 / 1 / 1 | Train | ✓ |
+| RT-Pose | S2 | Indoor (Lab) | 6 | 0 / 2 / 0 / 2 / 0 / 2 | Train | ✓ |
+| RT-Pose | S3 | Indoor (Lab) | 9 | 2 / 4 / 0 / 1 / 2 / 0 | Train | ✓ |
+| RT-Pose | S4 | Outdoor (Roof) | 1 | 0 / 0 / 0 / 1 / 0 / 0 | Train | ✓ |
+| RT-Pose | S5 | Outdoor (Roof) | 6 | 4 / 1 / 1 / 0 / 0 / 0 | Train | ✓ |
+| RT-Pose | S6 | Indoor (Studio) | 2 | 0 / 0 / 0 / 0 / 0 / 2 | Train | ✓ |
+| RT-Pose | S7 | Indoor (Studio) | 9 | 1 / 3 / 0 / 1 / 2 / 2 | **Test (unseen)** | ✓ |
+| Midas | S1 | Indoor (Lab) | 1 | 0 / 0 / 0 / 1 / 0 / 0 | **Test (unseen)** | — |
+| **Total (train, LOSO split)** | **6 subjects / 8 in total** | **3 environments** | **36** | **7 / 10 / 2 / 8 / 5 / 7** | | |
 
 
 # SAGE Results
