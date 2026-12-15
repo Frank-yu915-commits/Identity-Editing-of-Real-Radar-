@@ -126,7 +126,6 @@ All experiments use leave-one-subject-out (LOSO) cross-validation over seven sub
 
 ## 1. Main results (on 7 folds)
 
-|:---:|:---:|
 ![Main results](RESULTSSSSSSSSSSSSS
 /Full_SAGE_LOSO/all_methods_fold3.png)
 
