@@ -126,7 +126,8 @@ All experiments use leave-one-subject-out (LOSO) cross-validation over seven sub
 
 ## 1. Main results (on 7 folds)
 
-![Held-out subject S3: generated Doppler spectrograms](/RESULTSSSSSSSSSSSSS
+|:---:|:---:|
+![Main results](RESULTSSSSSSSSSSSSS
 /Full_SAGE_LOSO/all_methods_fold3.png)
 
 *Figure: Held-out subject S3, generated Doppler spectrograms. Columns: GT, Sim input, Transformer + action, Diffusion + action, SAGE, SAGE w/o sim. Rows: S3-20 / S3-21 / S3-22 / S3-23 (action 2), S3-24 (action 4), S3-25 (action 5).*
