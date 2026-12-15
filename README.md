@@ -40,7 +40,7 @@ python eval_all_methods.py
 python plot_all_methods.py
 ```
 
-###4. Model Setups
+### 4. Model Setups
 
 ![Major design of the architecture, including the ](/image.png)
 
