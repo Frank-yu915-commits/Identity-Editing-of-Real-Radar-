@@ -42,8 +42,7 @@ python plot_all_methods.py
 
 ###4. Model Setups
 
-![Major design of the architecture, including the ](/RESULTSSSSSSSSSSSSS
-/Full_SAGE_LOSO/all_methods_fold3.png)
+![Major design of the architecture, including the ](/image.png)
 
 
 # SAGE Results
