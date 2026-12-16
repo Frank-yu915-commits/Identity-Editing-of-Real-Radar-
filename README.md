@@ -40,6 +40,33 @@ python eval_all_methods.py
 python plot_all_methods.py
 ```
 
+# 4. Model Architecture
+
+![Major design of the architecture, including the ](/image.png)
+
+Our model follows the flow-matching framework, which underlies trecent state-of-the-art image generators. Whereas recent flow-matching models typically adopt a Diffusion Transformer (DiT) backbone, we use a U-Net, which we found more stable for learning the latent representation of Doppler spectrograms. The U-Net has three resolution levels, and the deepest level has 256 channels. At the bottleneck, we split these 256 channels into two branches: an identity branch, which encodes subject-specific characteristics, and a content branch, which encodes the action. Each branch is modulated by adaptive layer normalization (AdaLN) conditioned on both the timestep and its corresponding embedding: the identity embedding for the identity branch and the action embedding for the content branch. We train the network with the conditional optimal-transport (OT) probability path, regressing the velocity field, and generate samples by integrating the learned velocity field from noise to data.
+
+
+
+# Experiments
+
+## Data & Training
+
+All experiments use leave-one-subject-out (LOSO) cross-validation over seven subjects. In each fold, one subject is held out completely: the generator and the identity and action probes are trained only on the other six. Subjects 8 and 10 are the same person and have only two recordings, so they are never trained on; they are kept as an extra unseen test subject, together with Midas S1.
+
+| Dataset | Subject | Environment | No. recordings | Activities (A1–A6) | Role in fixed split | Held out in LOSO |
+|---|:---:|---|:---:|:---:|:---:|:---:|
+| RT-Pose | S1 | Indoor (Lab) | 5 | 0 / 0 / 1 / 2 / 1 / 1 | Train (LOSO)| ✓ |
+| RT-Pose | S2 | Indoor (Lab) | 6 | 0 / 2 / 0 / 2 / 0 / 2 | Train (LOSO)| ✓ |
+| RT-Pose | S3 | Indoor (Lab) | 9 | 2 / 4 / 0 / 1 / 2 / 0 | Train (LOSO)| ✓ |
+| RT-Pose | S4 | Outdoor (Roof) | 1 | 0 / 0 / 0 / 1 / 0 / 0 | Train (LOSO)| ✓ |
+| RT-Pose | S5 | Outdoor (Roof) | 6 | 4 / 1 / 1 / 0 / 0 / 0 | Train (LOSO)| ✓ |
+| RT-Pose | S6 | Indoor (Studio) | 2 | 0 / 0 / 0 / 0 / 0 / 2 | Train LOSO| ✓ |
+| RT-Pose | S7 | Indoor (Studio) | 9 | 1 / 3 / 0 / 1 / 2 / 2 | **Downstream Test** | ✓ |
+| RT-Pose | S8 | Indoor (Studio) | 2 | 0 / 0 / 0 / 0 / 2 / 0 | **Downstream Test** | ✓ |
+| Midas | S1 | Indoor (Lab) | 1 | 0 / 0 / 0 / 1 / 0 / 0 | **Downstream Test** | — |
+| **Total (train, LOSO split)** | **6 subjects / 8 in total** | **3 environments** | **36** | **7 / 10 / 2 / 8 / 5 / 7** | | |
+
 
 # SAGE Results
 
@@ -95,3 +122,53 @@ python plot_all_methods.py
 | Action kept ↑ | 0.55 | 0.61 |
 
 *Removal over evaluable folds; differences within run-to-run noise (≈ ±0.1).*
+
+
+# Qualitative Results
+
+## 1. Main results (on 7 folds)
+
+![Main results](RESULTSSSSSSSSSSSSS/Full_SAGE_LOSO/all_methods_fold3.png)
+
+*Figure: Held-out subject S3, generated Doppler spectrograms. Columns: GT, Sim input, Transformer + action, Diffusion + action, SAGE, SAGE w/o sim. Rows: S3-20 / S3-21 / S3-22 / S3-23 (action 2), S3-24 (action 4), S3-25 (action 5).*
+
+**Observations:**
+
+- **Transformer + Action** collapses to a static spectrogram, even with action labels.
+- **Diffusion + Action** recovers faint swings in some recordings (S3-20, S3-22), but most of the structure is lost.
+- **SAGE** produces realistic swings and texture for every action, with or without the simulation input. This shows SAGE generates during training, consistent with its lowest MMD in all 7 folds.
+
+---
+
+## 2. Ablation: How does the simulation input influence the generation outcome?
+
+| With simulation | Without simulation |
+|:---:|:---:|
+| ![With sim](RESULTSSSSSSSSSSSSS/figures_edit_ablation_WITH_SIMULATION/edit_grid_fold3_v5_cent05_s0_261205_seed0.png) | ![Without sim](RESULTSSSSSSSSSSSSS/figures_edit_ablation_NO_SIMULATION/edit_grid_fold3_v5_cent05_nosim_s0_seed0.png) |
+| *Identity editing, held-out S3 (t0 = 0.5, v5_cent05_s0_261205, seed 1)* | *Identity editing, held-out S3 (t0 = 0.5, v5_cent05_nosim_s0, seed 1)* |
+
+*Columns: Source (real), → null, → S1, → S2, → S4, → S5, → S7, → S9. Top row: target (real example); rows below: S3-20 to S3-23, action 2. "no a2" = the target subject has no recording of action 2.*
+
+**Observations:**
+
+- Most edits are nearly identical with and without simulation.
+- Even where the target never performed the action (→ S1, → S4, → S9), which is where simulation should help most, it brings no visible benefit.
+- → S9 fails in both: blurred with simulation, fragmented without. S9 has only two training recordings, both of one action.
+- Consistent with the 7-fold metrics: **simulation is not needed**.
+
+---
+
+## 3. Ablation: How does the orthogonal constraint influence the generation outcome?
+
+| No orthogonal constraint | With orthogonal constraint |
+|:---:|:---:|
+| ![No orth](RESULTSSSSSSSSSSSSS/figures_edit_ablation_NO_SIMULATION/edit_grid_fold3_v5_cent05_nosim_s0_no_orth_seed0.png) | ![With orth](RESULTSSSSSSSSSSSSS/figures_edit_ablation_NO_SIMULATION/edit_grid_fold3_v5_cent05_nosim_s0_seed0.png) |
+| *Identity editing, held-out S3 (t0 = 0.5, v5_cent05_nosim_s0_no_orth)* | *Identity editing, held-out S3 (t0 = 0.5, v5_cent05_nosim_s0)* |
+
+*Same layout as Section 2.*
+
+**Orthogonal constraint: effect limited to artifacts**
+
+- Little improvement on identity or action metrics (7 folds).
+- Fold 3, → S5: fewer block artifacts with the constraint, consistent across 4 sampling seeds.
+- Edits towards the other targets are nearly identical.
