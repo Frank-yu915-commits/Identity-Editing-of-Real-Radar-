@@ -226,16 +226,16 @@ All experiments use leave-one-subject-out (LOSO) cross-validation over all ten s
 
 | Dataset | Subject | No. recordings | Activities (A1–A6) | Role | Held out in LOSO |
 |---|---|---|---|---|---|
-| TI | S1 (G1) | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S2 (G2) | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S3 (G3) | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S4 (G4) | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S5 (G5) | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S6 (G6) | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S7 (G7) | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S8 (G8) | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S9 (G9) | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S10 (G10) | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S1 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S2 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S3 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S4 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S5 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S6 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S7 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S8 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S9 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S10 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
 | **Total** | **10 subjects** | **240** | **40 / 40 / 40 / 40 / 40 / 40** | | |
 
 A1–A6 = Falling, Jumping, Running, Sitting down, Standing up, Walking. Note that they are the action labels of TI dataset and are different from RT-Pose dataset.
