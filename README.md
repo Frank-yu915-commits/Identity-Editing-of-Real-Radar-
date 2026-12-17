@@ -68,6 +68,30 @@ All experiments use leave-one-subject-out (LOSO) cross-validation over seven sub
 | **Total (train, LOSO split)** | **6 subjects / 8 in total** | **3 environments** | **36** | **7 / 10 / 2 / 8 / 5 / 7** | | |
 
 
+
+
+### TI (IWR6843) dataset
+
+All experiments use leave-one-subject-out (LOSO) cross-validation over all ten subjects. In each fold, one subject is held out completely: the generator and the identity and action probes are trained only on the other nine subjects. Every subject performs each of the six activities four times. 
+
+| Dataset | Subject | No. recordings | Activities (A1–A6) | Role | Held out in LOSO |
+|---|---|---|---|---|---|
+| TI | S1 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S2 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S3 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S4 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S5 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S6 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S7 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S8 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S9 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| TI | S10 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
+| **Total** | **10 subjects** | **240** | **40 / 40 / 40 / 40 / 40 / 40** | | |
+
+A1–A6 = Falling, Jumping, Running, Sitting down, Standing up, Walking. Note that they are the action labels of TI dataset and are different from RT-Pose dataset.
+
+**Sensor and preprocessing.** TI IWR6843ISK + DCA1000EVM, 60 GHz, 1 TX / 4 RX, 256 samples × 128 chirps per frame, 50 frames per recording (Zenodo 25006900, CC BY 4.0). Micro-Doppler spectrograms: range FFT → per-frame clutter removal → Doppler FFT → sum over RX → person tracking (±6 range bins) → central 64 Doppler bins (64 × 50), zero-padded in time to 64 × 64 with each sample's minimum.
+
 # SAGE Results
 
 ## Table 1. Ablation: editing quality
@@ -220,27 +244,7 @@ Swap training separates identity from content, so replacing the identity with th
 
 
 
-### TI (IWR6843) dataset
 
-All experiments use leave-one-subject-out (LOSO) cross-validation over all ten subjects. In each fold, one subject is held out completely: the generator and the identity and action probes are trained only on the other nine subjects. Every subject performs each of the six activities four times. 
-
-| Dataset | Subject | No. recordings | Activities (A1–A6) | Role | Held out in LOSO |
-|---|---|---|---|---|---|
-| TI | S1 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S2 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S3 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S4 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S5 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S6 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S7 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S8 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S9 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| TI | S10 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
-| **Total** | **10 subjects** | **240** | **40 / 40 / 40 / 40 / 40 / 40** | | |
-
-A1–A6 = Falling, Jumping, Running, Sitting down, Standing up, Walking. Note that they are the action labels of TI dataset and are different from RT-Pose dataset.
-
-**Sensor and preprocessing.** TI IWR6843ISK + DCA1000EVM, 60 GHz, 1 TX / 4 RX, 256 samples × 128 chirps per frame, 50 frames per recording (Zenodo 25006900, CC BY 4.0). Micro-Doppler spectrograms: range FFT → per-frame clutter removal → Doppler FFT → sum over RX → person tracking (±6 range bins) → central 64 Doppler bins (64 × 50), zero-padded in time to 64 × 64 with each sample's minimum.
 
 
 
