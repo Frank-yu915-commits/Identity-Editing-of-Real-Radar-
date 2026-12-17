@@ -126,6 +126,10 @@ All experiments use leave-one-subject-out (LOSO) cross-validation over seven sub
 
 # Qualitative Results
 
+# RT-Pose dataset: (7-fold LOSO)
+
+
+
 ## 1. Main results (on 7 folds)
 
 ![Main results](RESULTSSSSSSSSSSSSS/Full_SAGE_LOSO/all_methods_fold3.png)
@@ -172,3 +176,37 @@ All experiments use leave-one-subject-out (LOSO) cross-validation over seven sub
 - Little improvement on identity or action metrics (7 folds).
 - Fold 3, → S5: fewer block artifacts with the constraint, consistent across 4 sampling seeds.
 - Edits towards the other targets are nearly identical.
+
+# TI dataset: identity editing results (10-fold LOSO)
+
+**Setup:** edit_flow, t0 = 0.5; 5 splits × 5 probe seeds; 2 generation seeds
+**Model:** `ti_nosim_noorth_s0` (no simulation, no orthogonal projection, action_only)
+**Recognisable target:** real held-out recognition rate of the target ≥ 0.25
+**Recognisable source:** p_ref ≥ 0.15 and ≥ 1.5 × stranger level
+
+## Summary table
+
+| Fold | Real source recognition | Stranger level | After null (generate / edit) | Action: real → null edit | Transfer ratio (recognisable targets) | Action: edit → target |
+|---|---|---|---|---|---|---|
+| 1 | **0.15** | 0.05 | 0.07 / 0.05 | 0.97 → 0.90 | 1.04 | 0.76 |
+| 2 | **0.67** | **0.17** | **0.18** / 0.29 | 0.88 → 0.81 | 0.98 | 0.61 |
+| 3 | 0.05 | 0.01 | 0.00 / 0.03 | 0.92 → 0.77 | 1.11 | 0.63 |
+| 4 | **0.40** | **0.10** | 0.19 / **0.23** | 0.85 → 0.82 | 0.89 | 0.70 |
+| 5 | 0.03 | 0.01 | 0.01 / 0.01 | 0.90 → 0.82 | 0.94 | 0.62 |
+| 6 | **0.43** | **0.23** | **0.23** / 0.32 | 0.92 → 0.85 | 1.23 | 0.68 |
+| 7 | 0.10 | 0.03 | 0.02 / 0.02 | 0.97 → 0.85 | 0.98 | 0.69 |
+| 8 | **0.18** | 0.06 | 0.03 / 0.01 | 0.98 → 0.88 | 1.32 | 0.70 |
+| 9 | **0.32** | **0.13** | **0.15** / 0.20 | 0.98 → 0.84 | 1.02 | 0.71 |
+| 10 | 0.03 | 0.03 | 0.03 / 0.02 | 0.90 → 0.84 | 1.07 | 0.65 |
+| **Mean ± std** | 0.24   | 0.16 | 0.20  | **0.93 ± 0.04 → 0.84 ± 0.03** | **1.06 ± 0.13** | **0.68 ± 0.04** |
+
+Bold folds = recognisable source (1, 2, 4, 6, 8, 9). Identity removal is only meaningful on these six folds.
+
+
+
+
+## The visualization of results
+
+![Vis.](RESULTSSSSSSSSSSSSS/ti_eval/ti_identity_summary.png) 
+
+Swap training separates identity from content, so replacing the identity with the null identity can achieve identity editing and removal. Generating with the null identity brings recognisable sources down to the stranger level, while editing a recording removes it only partially. Edit towards recognisable targets cluster around a transfer ratio of 1.0, with S6 the main failure case and S9 overestimated. Removing identity barely changes action recognition; injecting a new identity costs more, consistently across all folds and well above chance.
