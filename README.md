@@ -207,4 +207,6 @@ Bold folds = recognisable source (1, 2, 4, 6, 8, 9). Identity removal is only me
 
 ## The visualization of results
 
-![Vis.](RESULTSSSSSSSSSSSSS/ti_eval/ti_identity_summary.png) |
+![Vis.](RESULTSSSSSSSSSSSSS/ti_eval/ti_identity_summary.png) 
+
+Swap training separates identity from content, so replacing the identity with the null identity can achieve identity editing and removal. Generating with the null identity brings recognisable sources down to the stranger level, while editing a recording removes it only partially. Edit towards recognisable targets cluster around a transfer ratio of 1.0, with S6 the main failure case and S9 overestimated. Removing identity barely changes action recognition; injecting a new identity costs more, consistently across all folds and well above chance.
