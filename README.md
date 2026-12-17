@@ -249,24 +249,24 @@ Each panel shows one real recording per activity of the held-out subject (left) 
 
 <table>
   <tr>
-    <td align="center"><b>Fold 1 (S1 held out)</b><br><img src="fold_1/check_test.png" width="400"></td>
-    <td align="center"><b>Fold 2 (S2 held out)</b><br><img src="fold_2/check_test.png" width="400"></td>
+    <td align="center"><b>Fold 1 (S1 held out)</b><br><img src="SAGE_TI_runs/Diffusion_s0_ACTION/fold_1/check_test.png" width="400"></td>
+    <td align="center"><b>Fold 2 (S2 held out)</b><br><img src="SAGE_TI_runs/Diffusion_s0_ACTION/fold_2/check_test.png" width="400"></td>
   </tr>
   <tr>
-    <td align="center"><b>Fold 3 (S3 held out)</b><br><img src="fold_3/check_test.png" width="400"></td>
-    <td align="center"><b>Fold 4 (S4 held out)</b><br><img src="fold_4/check_test.png" width="400"></td>
+    <td align="center"><b>Fold 3 (S3 held out)</b><br><img src="SAGE_TI_runs/Diffusion_s0_ACTION/fold_3/check_test.png" width="400"></td>
+    <td align="center"><b>Fold 4 (S4 held out)</b><br><img src="SAGE_TI_runs/Diffusion_s0_ACTION/fold_4/check_test.png" width="400"></td>
   </tr>
   <tr>
-    <td align="center"><b>Fold 5 (S5 held out)</b><br><img src="fold_5/check_test.png" width="400"></td>
-    <td align="center"><b>Fold 6 (S6 held out)</b><br><img src="fold_6/check_test.png" width="400"></td>
+    <td align="center"><b>Fold 5 (S5 held out)</b><br><img src="SAGE_TI_runs/Diffusion_s0_ACTION/fold_5/check_test.png" width="400"></td>
+    <td align="center"><b>Fold 6 (S6 held out)</b><br><img src="SAGE_TI_runs/Diffusion_s0_ACTION/fold_6/check_test.png" width="400"></td>
   </tr>
   <tr>
-    <td align="center"><b>Fold 7 (S7 held out)</b><br><img src="fold_7/check_test.png" width="400"></td>
-    <td align="center"><b>Fold 8 (S8 held out)</b><br><img src="fold_8/check_test.png" width="400"></td>
+    <td align="center"><b>Fold 7 (S7 held out)</b><br><img src="SAGE_TI_runs/Diffusion_s0_ACTION/fold_7/check_test.png" width="400"></td>
+    <td align="center"><b>Fold 8 (S8 held out)</b><br><img src="SAGE_TI_runs/Diffusion_s0_ACTION/fold_8/check_test.png" width="400"></td>
   </tr>
   <tr>
-    <td align="center"><b>Fold 9 (S9 held out)</b><br><img src="fold_9/check_test.png" width="400"></td>
-    <td align="center"><b>Fold 10 (S10 held out)</b><br><img src="fold_10/check_test.png" width="400"></td>
+    <td align="center"><b>Fold 9 (S9 held out)</b><br><img src="SAGE_TI_runs/Diffusion_s0_ACTION/fold_9/check_test.png" width="400"></td>
+    <td align="center"><b>Fold 10 (S10 held out)</b><br><img src="SAGE_TI_runs/Diffusion_s0_ACTION/fold_10/check_test.png" width="400"></td>
   </tr>
 </table>
 
