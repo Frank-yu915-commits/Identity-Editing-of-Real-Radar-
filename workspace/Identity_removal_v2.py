@@ -20,7 +20,7 @@ R = "/home/tianyi/phd/Flow_matching_unet_centroid_adv/SAGE_v4_runs"
 ap = argparse.ArgumentParser()
 ap.add_argument("--fold", type=int, default=7)
 ap.add_argument("--n_splits", type=int, default=5)
-ap.add_argument("--run", default="v5_cent05_noswap_s0_261205_night")
+ap.add_argument("--run", default="v5_cent05_s0_261205")
 args, _ = ap.parse_known_args()
 FOLD = args.fold
 RUN = args.run
@@ -65,6 +65,20 @@ def mmd_rbf(X, Y, sigma=None):
         + (Kyy.sum() - Kyy.diag().sum()) / (m * (m - 1)) \
         - 2 * Kxy.mean()
     return mmd.item(), sigma
+
+
+def FID():
+    # Compute Fréchet Inception Distance (FID) between two sets of features
+    # X: features of generated samples, X_ref: features of real samples
+    X = X.double(); X_ref = X_ref.double()
+    mu_X, sigma_X = X.mean(0), torch.cov(X.T)
+    mu_X_ref, sigma_X_ref = X_ref.mean(0), torch.cov(X_ref.T)
+    diff = mu_X - mu_X_ref
+    covmean = torch.linalg.sqrtm(sigma_X @ sigma_X_ref)
+    if not torch.isfinite(covmean).all():
+        covmean = torch.zeros_like(sigma_X)
+    fid = diff.dot(diff) + torch.trace(sigma_X + sigma_X_ref - 2 * covmean)
+    return fid.item()
 
 
 def split_train_held(subs, acts, held_frac=0.5, seed=0):
@@ -208,3 +222,6 @@ for k, r in rows.items():
           f"{r['mae']:7.4f} {r['mmd_S7']:8.4f} {r['mmd_tgt']:8.4f} {r['act_acc']:7.2f}")
 json.dump(dict(rows=rows, p_ref=p_ref, run=RUN, splits=N_SPLITS, probe_seeds=PROBE_SEEDS, gen_seeds=GEN_SEEDS),
           open(f"identity_removal_v2_{RUN}_fold{FOLD}.json", "w"), indent=1)
+
+
+

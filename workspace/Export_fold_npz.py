@@ -6,8 +6,8 @@ exec(open("/home/tianyi/phd/Flow_matching_unet_centroid_adv/workspace/sage_in_al
 
 R = "/home/tianyi/phd/Flow_matching_unet_centroid_adv/SAGE_v4_runs"
 SPLIT_FROM = "v5_cent05_nosim_s0"            
-OUT = "/home/tianyi/phd/Flow_matching_unet_centroid_adv/necessaties"
-FOLDS = [7]
+OUT = "/home/tianyi/phd/Flow_matching_unet_centroid_adv/necessaties/no_sim_no_orth"
+FOLDS = [1, 2, 3, 4, 5, 7, 9]
 os.makedirs(OUT, exist_ok=True)
 
 for fold in FOLDS:
