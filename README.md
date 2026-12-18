@@ -279,7 +279,7 @@ Each panel shows one real recording per activity of the held-out subject (left) 
 
 <table>
   <tr>
-    <td align="center"><b>Fold 1 (S1 held out)</b><br><img src="SAGE_TI_runs/ti_nosim_noorth_so/fold_1/check_test.png" width="400"></td>
+    <td align="center"><b>Fold 1 (S1 held out)</b><br><img src="SAGE_TI_runs/ti_nosim_noorth_s0/fold_1/check_test.png" width="400"></td>
     <td align="center"><b>Fold 2 (S2 held out)</b><br><img src="SAGE_TI_runs/ti_nosim_noorth_so/fold_2/check_test.png" width="400"></td>
   </tr>
   <tr>
