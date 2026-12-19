@@ -241,7 +241,7 @@ Swap training separates identity from content, so replacing the identity with th
 
 
 
-### Generation quality, fold 1 (S1 held out)
+### Generation quality on TI dataset, fold 1 (S1 held out)
 | Method | Temporal ratio (→1) | MMD² → S1 ↓ | MMD² → others ↓ | FID → S1 ↓ |
 |---|---|---|---|---|
 | Reference: real S1 vs others | 1 | 0.024 | – | 1.78 |
