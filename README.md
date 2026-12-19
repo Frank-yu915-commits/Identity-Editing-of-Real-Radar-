@@ -245,11 +245,10 @@ Swap training separates identity from content, so replacing the identity with th
 | Method | Temporal ratio (→1) | MMD² → S1 ↓ | MMD² → others ↓ | FID → S1 ↓ |
 |---|---|---|---|---|
 | Reference: real S1 vs others | 1 | 0.024 | – | 1.78 |
-| **SAGE (null identity)** | 0.96 | **0.105 ± 0.022** | **0.113** | **4.96** |
-| Diffusion 18k | 0.99 | 0.189 ± 0.027 | 0.188 | 8.83 |
-| Diffusion 36k (copies) | 0.88 | 0.207 ± 0.041 | 0.155 | 5.71 |
-| Diffusion 12k (under-trained) | 1.64 | 0.873 | 0.796 | 235.5 |
 | Transformer | 0.69 | 0.981 | 0.821 | 27.96 |
+| Diffusion| 0.99 | 0.189 ± 0.027 | 0.188 | 8.83 |
+| **SAGE (null identity)** | 0.96 | **0.105 ± 0.022** | **0.113** | **4.96** |
+
 
 
 
