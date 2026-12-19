@@ -251,6 +251,9 @@ Swap training separates identity from content, so replacing the identity with th
 
 
 
+### Generation quality on TI dataset, qualitative results
 
+
+![Vis.](RESULTSSSSSSSSSSSSS/ti_eval/compare_fold3.png) 
 
 
