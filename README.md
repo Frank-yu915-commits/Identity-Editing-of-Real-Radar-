@@ -311,7 +311,12 @@ Generation from noise, conditioned on the action and the null identity (SAGE) or
 - With the null identity, samples look alike across held-out subjects, as expected.
 - Real recordings often have quiet segments at the start or end, while SAGE tends to fill the whole window.
 
-## Visual results for all folds (1/4 data)
+## Visual results for all folds (1/4 data): Diffusion model and SAGE
+
+![Vis.](SAGE_TI_runs/Diffusion_s0_ACTION_36k_rep1/step_15000/fold_3/check_test.png)
+
+
+
 
 Visual results of SAGE and the diffusion baseline trained on 1/4 of the data, for all 10 folds, are provided in the supplementary material for anyone who wants to inspect them.
 
