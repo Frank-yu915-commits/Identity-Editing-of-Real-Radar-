@@ -146,8 +146,8 @@ SAGE converges (flat validation loss) and produces 0% near-copies with full data
 | Diffusion (fold 7 only) | 1.179 | 1.076 | 777.3 | 789.1 | 0.153 | 0.60 |
 | Diffusion + action | 1.317 ± 0.178 | 1.037 ± 0.079 | 606.0 ± 159.0 | 605.7 ± 140.8 | 0.149 | 0.66 ± 0.17 |
 | SAGE (sim + orth) | 0.295 ± 0.161 | 0.131 ± 0.077 | 13.0 ± 4.3 | 7.9 ± 4.8 | 0.176 | 1.20 ± 0.53 |
-| SAGE w/o sim | 0.293 ± 0.169 | 0.147 ± 0.078 | 11.1 ± 4.1 | 8.2 ± 4.6 | 0.173 | 1.16 ± 0.57 |
-| **SAGE w/o sim, w/o orth (proposed)** | **0.295 ± 0.158** | **0.137 ± 0.069** | **11.3 ± 4.4** | **7.7 ± 3.9** | **0.173** | **1.16 ± 0.57** |
+| SAGE w/o sim | **0.293 ± 0.169** | 0.147 ± 0.078 | **11.1 ± 4.1** | 8.2 ± 4.6 | 0.173 | 1.16 ± 0.57 |
+| **SAGE w/o sim, w/o orth (proposed)** | 0.295 ± 0.158 | **0.137 ± 0.069** | 11.3 ± 4.4 | **7.7 ± 3.9** | **0.173** | **1.16 ± 0.57** |
 
 *The RT-Pose diffusion checkpoint has not yet been checked with the near-copy rule used for TI.*
 
