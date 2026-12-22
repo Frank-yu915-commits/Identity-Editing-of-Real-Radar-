@@ -317,7 +317,7 @@ Generation from noise, conditioned on the action and the null identity (SAGE) or
 
 Above is the visualisation from Diffusion baseline, while the figure below is from the output of SAGE. 
 
-![Vis.](SAGE_TI_runs/Diffusion_s0_ACTION_36k_rep1/step_15000/fold_3/check_test.png)
+![Vis.](SAGE_TI_runs/ti_nosim_noorth_s0_rep1/fold_3/check_test.png)
 
 
 Both models are trained on 1/4 of the training data (repetition 1 only) and sampled wth two seeds per activity. Both learned the activity structure. The difference is in the background. Diffusion samples keep a bright, grainy noise floor so the activity band has low contrast against the background. SAGE samples have a darker, cleaner background and a sharper activity band, closer to the real recording. This is consistent with the quantitative results: with 1/4 of the data, SAGE outperforms diffusion on every metric in all 10 folds. 
