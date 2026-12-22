@@ -319,7 +319,7 @@ Visual results of SAGE and the diffusion baseline trained on 1/4 of the data, fo
 
 1. **Identity control is the main contribution.** SAGE removes and transfers identity on held-out subjects on both datasets, keeping most of the action information.
 2. **Generation quality is comparable with enough data.** On full TI, a well-tuned diffusion model is slightly closer to real data; SAGE matches FID and timing. On the small RT-Pose dataset, SAGE is clearly better.
-3. **SAGE is more data-efficient (preliminary).** With 1/4 of the TI training data, SAGE keeps its quality while diffusion falls behind in all 10 folds.
+3. **SAGE is more data-efficient.** With 1/4 of the TI training data, SAGE keeps its quality while diffusion falls behind in all 10 folds.
 4. **Identity and action are partly entangled.** Injecting an identity costs action accuracy (0.84 → 0.68) and fidelity, consistent with identity being expressed through how a person moves.
 
 # Next steps
