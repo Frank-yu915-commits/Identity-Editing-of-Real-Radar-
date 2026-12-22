@@ -107,7 +107,7 @@ A1–A6 = Falling, Jumping, Running, Sitting down, Standing up, Walking. Note th
 
 ## Baselines and checkpoint selection
 
-- **Diffusion + action:** EDM-style diffusion conditioned on the action only. Batch 4, learning rate 1e-4 annealed linearly to 0 over 36k steps, EMA 0.9999, a checkpoint every 3000 steps, 40 Karras sampling steps.
+- **Diffusion + action:** EDM-style diffusion conditioned on the action only. Batch 4, learning rate 1e-4 annealed linearly to 0 over 36k steps, EMA 0.9999, a checkpoint every 3000 steps, 40 Karras sampling steps. For this baseline we use the default settings from the original paper [1]. 
 - **Transformer + action:** deterministic, so it can only output each activity's average.
 
 **Checkpoint rule (fixed in advance, training data only).** For each model and data size, we use the latest checkpoint whose samples contain at most 10% near-copies of training data, determined on fold 1. A near-copy is a sample closer to a training recording than 95% of pairs of real training recordings; for unseen real data, about 5% is expected.
