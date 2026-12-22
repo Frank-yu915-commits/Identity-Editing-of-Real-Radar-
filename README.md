@@ -8,71 +8,84 @@ In this project, I compare **cross-subject generalisation performance** under a 
 
 For the downstream task, I plan to measure performance and the **probability of being judged as the source or the target identity** on extra fixed subjects, including:
 
-- Subjects from **ambient datasets**
+- Subjects from **other datasets**
 - Subjects from the **same dataset** that were never used in the LOSO split
 - **Synthetic identities**
 
 ## Usage
 
+> **Note:** do not run `sage_in_all.py` as a script. It contains training calls and can start training twice. Import the functions from `sage_funcs.py` instead, and run the experiment scripts directly.
+
 ### 1. Training
 
-In `sage_in_all.py`, call `train_model` with your settings, for example:
-
 ```python
-train_model(fold=7, model_path="/path/to/your/model", ...)
+exec(open("sage_funcs.py").read())
+train_sage(results_dir="/path/to/your/model", folds=(7,), ...)
 ```
 
-Then run:
+TI dataset (the data size is set with `KEEP_REPS`: `1` = 1/4 of the data, `1,2` = 1/2):
 
 ```bash
-python sage_in_all.py
+KEEP_REPS=1 FOLDS=1,2,3,4,5,6,7,8,9,10 python train_ti.py
 ```
 
 ### 2. Evaluation
 
 ```bash
-python eval_all_methods.py
+python eval_all_methods.py                                   # RT-Pose
+python eval_ti_generation.py --fold 1 --tag rep1 --sage_iter 5000 --diff_step 15000   # TI generation
+python check_memorisation.py --fold 1 --space robust --pred_space raw --pred <pred_test_raw.npy>   # near-copy check
 ```
 
 ### 3. Plotting
 
 ```bash
 python plot_all_methods.py
+python plot_generation_summary.py --pattern "generation_with_baselines_rep1_fold*.json"
 ```
 
 # 4. Model Architecture
 
-![Major design of the architecture, including the ](/image.png)
+![Architecture: a U-Net whose bottleneck is split into an identity branch and a content branch](image.png)
 
-Our model follows the flow-matching framework, which underlies trecent state-of-the-art image generators. Whereas recent flow-matching models typically adopt a Diffusion Transformer (DiT) backbone, we use a U-Net, which we found more stable for learning the latent representation of Doppler spectrograms. The U-Net has three resolution levels, and the deepest level has 256 channels. At the bottleneck, we split these 256 channels into two branches: an identity branch, which encodes subject-specific characteristics, and a content branch, which encodes the action. Each branch is modulated by adaptive layer normalization (AdaLN) conditioned on both the timestep and its corresponding embedding: the identity embedding for the identity branch and the action embedding for the content branch. We train the network with the conditional optimal-transport (OT) probability path, regressing the velocity field, and generate samples by integrating the learned velocity field from noise to data.
+Our model follows the flow-matching framework, which underlies recent state-of-the-art image generators. Whereas recent flow-matching models typically adopt a Diffusion Transformer (DiT) backbone, we use a U-Net, which we found more stable for learning the latent representation of Doppler spectrograms. The U-Net has three resolution levels, and the deepest level has 256 channels. At the bottleneck, we split these 256 channels into two branches: a content branch (192 channels), which encodes the action, and an identity branch (64 channels), which encodes subject-specific characteristics. Each branch is modulated by adaptive layer normalization (AdaLN) conditioned on both the timestep and its corresponding embedding: the identity embedding for the identity branch and the action embedding for the content branch. We train the network with the conditional optimal-transport (OT) probability path, regressing the velocity field, and generate samples by integrating the learned velocity field from noise to data.
 
+**Training.** Each iteration combines two parts in one model:
 
+- **Flow matching on all samples**, conditioned on the subject's own identity, or on a learned *null identity* for a random subset. The null identity represents a generic person and is used for held-out subjects, who have no identity embedding.
+- **Identity swapping on 25% of the batch**: a noisy recording of subject A (t ~ U(0.2, 0.8)) is conditioned on another training subject B, and frozen identity and action classifiers check that the one-step prediction looks like B and keeps the action. There is no ground truth for the swapped sample, so no flow-matching loss is used here.
+
+**Inference.**
+
+- **Generation:** start from pure noise and integrate from t = 0 to 1, conditioned on the action and the null identity.
+- **Editing:** mix a held-out recording with noise (x = 0.5 · noise + 0.5 · recording, i.e. t0 = 0.5) and integrate from t = 0.5 to 1 with the target identity (a training subject, or the null identity). The source recording provides the action and its timing; the target identity provides who it looks like.
 
 # Experiments
 
 ## Data & Training
 
-All experiments use leave-one-subject-out (LOSO) cross-validation over seven subjects. In each fold, one subject is held out completely: the generator and the identity and action probes are trained only on the other six. Subjects 8 and 10 are the same person and have only two recordings, so they are never trained on; they are kept as an extra unseen test subject, together with Midas S1.
+### RT-Pose dataset
+
+All experiments use leave-one-subject-out (LOSO) cross-validation over seven subjects (S1–S7). In each fold, one subject is held out completely: the generator and the identity and action probes are trained only on the other six. S4 has a single recording, so 6 of the 7 folds are usable for identity evaluation. Subjects 8 and 10 of the original release are the same person and have only two recordings, so they are never trained on; they are kept as an extra unseen test subject (S8 below), together with Midas S1.
 
 | Dataset | Subject | Environment | No. recordings | Activities (A1–A6) | Role in fixed split | Held out in LOSO |
 |---|:---:|---|:---:|:---:|:---:|:---:|
-| RT-Pose | S1 | Indoor (Lab) | 5 | 0 / 0 / 1 / 2 / 1 / 1 | Train (LOSO)| ✓ |
-| RT-Pose | S2 | Indoor (Lab) | 6 | 0 / 2 / 0 / 2 / 0 / 2 | Train (LOSO)| ✓ |
-| RT-Pose | S3 | Indoor (Lab) | 9 | 2 / 4 / 0 / 1 / 2 / 0 | Train (LOSO)| ✓ |
-| RT-Pose | S4 | Outdoor (Roof) | 1 | 0 / 0 / 0 / 1 / 0 / 0 | Train (LOSO)| ✓ |
-| RT-Pose | S5 | Outdoor (Roof) | 6 | 4 / 1 / 1 / 0 / 0 / 0 | Train (LOSO)| ✓ |
-| RT-Pose | S6 | Indoor (Studio) | 2 | 0 / 0 / 0 / 0 / 0 / 2 | Train LOSO| ✓ |
-| RT-Pose | S7 | Indoor (Studio) | 9 | 1 / 3 / 0 / 1 / 2 / 2 | **Downstream Test** | ✓ |
-| RT-Pose | S8 | Indoor (Studio) | 2 | 0 / 0 / 0 / 0 / 2 / 0 | **Downstream Test** | ✓ |
+| RT-Pose | S1 | Indoor (Lab) | 5 | 0 / 0 / 1 / 2 / 1 / 1 | Train (LOSO) | ✓ |
+| RT-Pose | S2 | Indoor (Lab) | 6 | 0 / 2 / 0 / 2 / 0 / 2 | Train (LOSO) | ✓ |
+| RT-Pose | S3 | Indoor (Lab) | 9 | 2 / 4 / 0 / 1 / 2 / 0 | Train (LOSO) | ✓ |
+| RT-Pose | S4 | Outdoor (Roof) | 1 | 0 / 0 / 0 / 1 / 0 / 0 | Train (LOSO) | ✓ |
+| RT-Pose | S5 | Outdoor (Roof) | 6 | 4 / 1 / 1 / 0 / 0 / 0 | Train (LOSO) | ✓ |
+| RT-Pose | S6 | Indoor (Studio) | 2 | 0 / 0 / 0 / 0 / 0 / 2 | Train (LOSO) | ✓ |
+| RT-Pose | S7 | Indoor (Studio) | 9 | 1 / 3 / 0 / 1 / 2 / 2 | Train (LOSO) | ✓ |
+| RT-Pose | S8 | Indoor (Studio) | 2 | 0 / 0 / 0 / 0 / 2 / 0 | **Downstream Test** | — |
 | Midas | S1 | Indoor (Lab) | 1 | 0 / 0 / 0 / 1 / 0 / 0 | **Downstream Test** | — |
-| **Total (train, LOSO split)** | **6 subjects / 8 in total** | **3 environments** | **36** | **7 / 10 / 2 / 8 / 5 / 7** | | |
+| **Total (LOSO split)** | **7 subjects** | **3 environments** | **38** | **7 / 10 / 2 / 7 / 5 / 7** | | |
 
-
-
+Each RT-Pose recording has 298 frames.
 
 ### TI (IWR6843) dataset
 
-All experiments use leave-one-subject-out (LOSO) cross-validation over all ten subjects. In each fold, one subject is held out completely: the generator and the identity and action probes are trained only on the other nine subjects. Every subject performs each of the six activities four times. 
+All experiments use leave-one-subject-out (LOSO) cross-validation over all ten subjects. In each fold, one subject is held out completely: the generator and the identity and action probes are trained only on the other nine subjects (216 recordings). Every subject performs each of the six activities four times.
 
 | Dataset | Subject | No. recordings | Activities (A1–A6) | Role | Held out in LOSO |
 |---|---|---|---|---|---|
@@ -88,13 +101,30 @@ All experiments use leave-one-subject-out (LOSO) cross-validation over all ten s
 | TI | S10 | 24 | 4 / 4 / 4 / 4 / 4 / 4 | Train (LOSO) | ✓ |
 | **Total** | **10 subjects** | **240** | **40 / 40 / 40 / 40 / 40 / 40** | | |
 
-A1–A6 = Falling, Jumping, Running, Sitting down, Standing up, Walking. Note that they are the action labels of TI dataset and are different from RT-Pose dataset.
+A1–A6 = Falling, Jumping, Running, Sitting down, Standing up, Walking. Note that these are the action labels of the TI dataset and are different from those of RT-Pose.
 
 **Sensor and preprocessing.** TI IWR6843ISK + DCA1000EVM, 60 GHz, 1 TX / 4 RX, 256 samples × 128 chirps per frame, 50 frames per recording (Zenodo 25006900, CC BY 4.0). Micro-Doppler spectrograms: range FFT → per-frame clutter removal → Doppler FFT → sum over RX → person tracking (±6 range bins) → central 64 Doppler bins (64 × 50), zero-padded in time to 64 × 64 with each sample's minimum.
 
+## Baselines and checkpoint selection
+
+- **Diffusion + action:** EDM-style diffusion conditioned on the action only. Batch 4, learning rate 1e-4 annealed linearly to 0 over 36k steps, EMA 0.9999, a checkpoint every 3000 steps, 40 Karras sampling steps.
+- **Transformer + action:** deterministic, so it can only output each activity's average.
+
+**Checkpoint rule (fixed in advance, training data only).** For each model and data size, we use the latest checkpoint whose samples contain at most 10% near-copies of training data, determined on fold 1. A near-copy is a sample closer to a training recording than 95% of pairs of real training recordings; for unseen real data, about 5% is expected.
+
+| Diffusion step (TI, full data, fold 1) | Samples | Near-copies |
+|---|---|---|
+| 12k | granular noise floor | – |
+| 18k | clean | 0% |
+| **21k (used)** | clean | **4%** (2–6% over 10 folds) |
+| 24k | clean | 19% |
+| 36k | clean | 69% |
+
+SAGE converges (flat validation loss) and produces 0% near-copies with full data.
+
 # SAGE Results
 
-## Table 1. Ablation: editing quality
+## Table 1. Ablation: editing quality (RT-Pose)
 
 | Variant | Removal, edit ↓ | Transfer ratio (≈ 1) | Action kept ↑ |
 |---|:---:|:---:|:---:|
@@ -103,9 +133,9 @@ A1–A6 = Falling, Jumping, Running, Sitting down, Standing up, Walking. Note th
 | SAGE w/o sim | 0.23 ± 0.23 | 1.13 | 0.55 |
 | **SAGE w/o sim, w/o orth (proposed)** | **0.17 ± 0.16** | **1.30** | **0.61** |
 
-¹ *(footnote text not included in the source image)*
+¹ *[Add the footnote: what the 0.59 reference measures.]*
 
-## Table 2. Comparison with baselines
+## Table 2. Comparison with baselines (RT-Pose)
 
 | Method | MMD² → held-out ↓ | MMD² → others | FID → held-out ↓ | FID → others | MAE | Temporal ratio (→ 1) |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
@@ -119,7 +149,9 @@ A1–A6 = Falling, Jumping, Running, Sitting down, Standing up, Walking. Note th
 | SAGE w/o sim | 0.293 ± 0.169 | 0.147 ± 0.078 | 11.1 ± 4.1 | 8.2 ± 4.6 | 0.173 | 1.16 ± 0.57 |
 | **SAGE w/o sim, w/o orth (proposed)** | **0.295 ± 0.158** | **0.137 ± 0.069** | **11.3 ± 4.4** | **7.7 ± 3.9** | **0.173** | **1.16 ± 0.57** |
 
-## Table 3. Effect of the orthogonality constraint
+*The RT-Pose diffusion checkpoint has not yet been checked with the near-copy rule used for TI.*
+
+## Table 3. Effect of the orthogonality constraint (RT-Pose)
 
 ### A. Embedding separation
 
@@ -147,12 +179,9 @@ A1–A6 = Falling, Jumping, Running, Sitting down, Standing up, Walking. Note th
 
 *Removal over evaluable folds; differences within run-to-run noise (≈ ±0.1).*
 
-
 # Qualitative Results
 
 # RT-Pose dataset: (7-fold LOSO)
-
-
 
 ## 1. Main results (on 7 folds)
 
@@ -164,7 +193,7 @@ A1–A6 = Falling, Jumping, Running, Sitting down, Standing up, Walking. Note th
 
 - **Transformer + Action** collapses to a static spectrogram, even with action labels.
 - **Diffusion + Action** recovers faint swings in some recordings (S3-20, S3-22), but most of the structure is lost.
-- **SAGE** produces realistic swings and texture for every action, with or without the simulation input. This shows SAGE generates during training, consistent with its lowest MMD in all 7 folds.
+- **SAGE** produces realistic swings and texture for every action, with or without the simulation input, consistent with its lowest MMD in all 7 folds.
 
 ---
 
@@ -222,38 +251,77 @@ A1–A6 = Falling, Jumping, Running, Sitting down, Standing up, Walking. Note th
 | 8 | **0.18** | 0.06 | 0.03 / 0.01 | 0.98 → 0.88 | 1.32 | 0.70 |
 | 9 | **0.32** | **0.13** | **0.15** / 0.20 | 0.98 → 0.84 | 1.02 | 0.71 |
 | 10 | 0.03 | 0.03 | 0.03 / 0.02 | 0.90 → 0.84 | 1.07 | 0.65 |
-| **Mean ± std** | 0.24   | 0.16 | 0.20  | **0.93 ± 0.04 → 0.84 ± 0.03** | **1.06 ± 0.13** | **0.68 ± 0.04** |
+| **Mean, recognisable sources (6 folds)** | **0.36** | **0.12** | **0.14 / 0.18** | – | – | – |
+| **Mean ± std, all 10 folds** | – | – | – | **0.93 ± 0.04 → 0.84 ± 0.03** | **1.06 ± 0.13** | **0.68 ± 0.04** |
 
 Bold folds = recognisable source (1, 2, 4, 6, 8, 9). Identity removal is only meaningful on these six folds.
 
-
-
-
 ## The visualization of results. (TI dataset)
 
-![Vis.](RESULTSSSSSSSSSSSSS/ti_eval/ti_identity_summary.png) 
+![Vis.](RESULTSSSSSSSSSSSSS/ti_eval/ti_identity_summary.png)
 
-Swap training separates identity from content, so replacing the identity with the null identity can achieve identity editing and removal. Generating with the null identity brings recognisable sources down to the stranger level, while editing a recording removes it only partially. Edit towards recognisable targets cluster around a transfer ratio of 1.0, with S6 the main failure case and S9 overestimated. Removing identity barely changes action recognition; injecting a new identity costs more, consistently across all folds and well above chance.
+Swap training separates identity from content, so replacing the identity with the null identity can achieve identity editing and removal. Generating with the null identity brings recognisable sources down to the stranger level (0.14 vs 0.12), while editing a recording removes it only partially (0.36 → 0.18). Edits towards recognisable targets cluster around a transfer ratio of 1.0, with S6 the main failure case and S9 overestimated. Removing identity barely changes action recognition; injecting a new identity costs more, consistently across all folds and well above chance. Transfer strength and action loss are almost uncorrelated (r = 0.03), so the action cost is a fixed cost rather than a trade-off.
 
 ## The visualization of results. (RT-pose dataset)
 
-![Vis.](RESULTSSSSSSSSSSSSS/rtpose_eval/rtpose_identity_summary.png) 
+![Vis.](RESULTSSSSSSSSSSSSS/rtpose_eval/rtpose_identity_summary.png)
 
+Identity removal is strong on RT-Pose (S2 and S7 drop to 0). Transfer overshoots (≈ 1.35). Action accuracy: 0.60 (real) → 0.74 (edit to null) → 0.55 (edit to a target); with few recordings per subject, these values are noisy.
 
+# TI dataset: generation quality (10-fold LOSO)
 
-### Generation quality on TI dataset, fold 1 (S1 held out)
-| Method | Temporal ratio (→1) | MMD² → S1 ↓ | MMD² → others ↓ | FID → S1 ↓ |
-|---|---|---|---|---|
-| Reference: real S1 vs others | 1 | 0.024 | – | 1.78 |
-| Transformer | 0.69 | 0.981 | 0.821 | 27.96 |
-| Diffusion| 0.99 | 0.189 ± 0.027 | 0.188 | 8.83 |
-| **SAGE (null identity)** | 0.96 | **0.105 ± 0.022** | **0.113** | **4.96** |
+Generation from noise, conditioned on the action and the null identity (SAGE) or on the action only (diffusion, Transformer). No model has seen the test subject.
 
+## Full training data
 
+| TI, 10-fold mean | Real ref. | SAGE | Diffusion (21k) | Transformer | Better |
+|---|---|---|---|---|---|
+| MMD², identity-probe space ↓ | 0.038 | 0.132 | **0.080** | 0.915 | Diffusion (8/10) |
+| MMD², action-probe space ↓ | ≈ 0 | 0.040 | **0.016** | 0.427 | Diffusion (8/10) |
+| FID → held-out subject ↓ | 2.54 | 5.13 | 4.89 | 22.5 | on par |
+| Temporal std ratio (→ 1) | 1 | **1.02** | 0.96 | 0.71 | SAGE (8/10) |
+| MAE to paired recording ↓ | – | 0.0668 | **0.0622** | 0.0990 | Diffusion (mean) |
+| MAE to activity mean ↓ | – | 0.0439 | **0.0389** | 0.0935 | Diffusion (mean) |
 
-### Generation quality on TI dataset, qualitative results
+- With full data, a well-tuned diffusion model is slightly closer to real data than SAGE, but only in a narrow window of training steps (12k is noisy; 24k and later copy training data).
+- Sampling SAGE with a random training identity instead of the null identity is worse in every fold (identity-probe MMD² 0.242, action-probe 0.123), so the gap is not explained by the null identity.
 
+## 1/4 of the training data (data-size experiment)
 
-![Vis.](RESULTSSSSSSSSSSSSS/ti_eval/compare_fold3.png) 
+**Hypothesis:** SAGE's advantage over diffusion grows as the training data shrinks. Both models are retrained on repetition 1 only (54 instead of 216 recordings per fold), with the same test sets and evaluation. Checkpoints follow the same rule: SAGE iteration 5000 (8% near-copies) and diffusion step 15k (2%; 18k already has 62%).
 
+| TI, 10-fold mean | Real ref. | SAGE full | **SAGE 1/4** | Diffusion full | Diffusion 1/4 |
+|---|---|---|---|---|---|
+| MMD², identity-probe space ↓ | 0.038 | 0.132 | **0.123** | 0.080 | 0.591 |
+| MMD², action-probe space ↓ | ≈ 0 | 0.040 | **0.035** | 0.016 | 0.535 |
+| FID → held-out subject ↓ | 2.53 | 5.13 | **6.01** | 4.89 | 42.2 |
+| Temporal std ratio (→ 1) | 1 | 1.02 | **1.01** | 0.96 | 1.17 |
+| MAE to paired recording ↓ | – | 0.0668 | **0.0675** | 0.0622 | 0.0891 |
+| MAE to activity mean ↓ | – | 0.0439 | **0.0466** | 0.0389 | 0.0689 |
 
+- **SAGE is better than diffusion on every metric in all 10 folds** at 1/4 of the data, while staying close to its own full-data results.
+- Diffusion samples at 15k still show the activity structure, but keep a visible background noise floor, which the metrics penalise heavily. With 1/4 of the data, diffusion has no checkpoint that is both clean and non-copying.
+- Identity editing with the 1/4-data model has not been evaluated yet.
+
+## Qualitative results
+
+![Vis.](RESULTSSSSSSSSSSSSS/ti_eval/compare_fold3.png)
+
+- SAGE reproduces each activity's micro-Doppler signature, and different seeds give clearly different samples.
+- With the null identity, samples look alike across held-out subjects, as expected.
+- Real recordings often have quiet segments at the start or end, while SAGE tends to fill the whole window.
+
+# Conclusions
+
+1. **Identity control is the main contribution.** SAGE removes and transfers identity on held-out subjects on both datasets, keeping most of the action information.
+2. **Generation quality is comparable with enough data.** On full TI, a well-tuned diffusion model is slightly closer to real data; SAGE matches FID and timing. On the small RT-Pose dataset, SAGE is clearly better.
+3. **SAGE is more data-efficient (preliminary).** With 1/4 of the TI training data, SAGE keeps its quality while diffusion falls behind in all 10 folds.
+4. **Identity and action are partly entangled.** Injecting an identity costs action accuracy (0.84 → 0.68) and fidelity, consistent with identity being expressed through how a person moves.
+
+# Next steps
+
+- Identity editing with the 1/4-data model; near-copy check over all 10 folds at 1/4 data.
+- 1/2 of the data (repetitions 1–2) for both models.
+- Identity-conditioned diffusion (action + subject ID) with the same editing and evaluation.
+- Near-copy check for the RT-Pose diffusion baseline.
+- Downstream HAR on held-out subjects: real only vs real + generated.
