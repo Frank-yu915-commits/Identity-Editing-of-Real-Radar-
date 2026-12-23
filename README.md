@@ -6,7 +6,21 @@ Hello, congrats, you found my repo! 👋
 
 Radar-based human sensing recognises daily activities such as walking, sitting down or falling from the micro-Doppler signatures of body motion, without cameras and in poor lighting. This makes it attractive for privacy-sensitive applications such as fall detection and ambient assisted living. However, models trained on some people often perform much worse on people they have never seen. This cross-subject gap arises because micro-Doppler signatures encode not only the activity, but also individual characteristics such as body size, limb proportions and gait style. As a result, a model can learn to recognise the people in its training set instead of the activity itself. 
 
-In this project, I compare **cross-subject generalisation performance** under a **LOSO (Leave-One-Subject-Out)** protocol.
+The problem is amplified by the size of the radar datasets. Collecting labelled radar data, however, is costly. This leads to most of the datasets contain only a few dozen subjects, often with unbalanced activities per subject. Existing remedies include domain adaptation, which requires data from the target person; physics-based simulation, which has a large gap to real recordings; and generative data augmentation, which produces new samples but offers no control over whose motion is generated. None of these separates who performs an activity from what is being performed.
+
+
+We address this with identity editing of real radar recordings. We propose SAGE, a conditional flow-matching model that separates identity from action in its latent representation and is trained with identity swapping. Given a recording of an unseen person, SAGE can remove their identity, replacing it with an anonymous one, or transfer it to another subject, while keeping the activity. We evaluate strictly under leave-one-subject-out cross-validation on two datasets, RT-Pose and a balanced TI IWR6843 dataset, so that every edited person is unseen during training.
+
+Our contributions are:
+
+A generative model that edits the identity of real micro-Doppler recordings from unseen subjects, removing or transferring identity while largely preserving the activity.
+An evaluation protocol for identity editing with independent identity and action probes, including identity removal, transfer ratio and action preservation.
+Evidence that SAGE matches a well-tuned diffusion baseline in generation quality with full data, and remains stable when training data are reduced to a quarter, where the diffusion baseline degrades.
+An analysis showing that identity and action are partly entangled in micro-Doppler signatures: injecting an identity costs some action information.
+
+
+
+Further in this project, I will compare **cross-subject generalisation performance** under a **LOSO (Leave-One-Subject-Out)** protocol.
 
 For the downstream task, I plan to measure performance and the **probability of being judged as the source or the target identity** on extra fixed subjects, including:
 
