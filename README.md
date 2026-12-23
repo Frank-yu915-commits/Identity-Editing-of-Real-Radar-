@@ -4,6 +4,8 @@ Hello, congrats, you found my repo! 👋
 
 ## Overview
 
+Radar-based human sensing recognises daily activities such as walking, sitting down or falling from the micro-Doppler signatures of body motion, without cameras and in poor lighting. This makes it attractive for privacy-sensitive applications such as fall detection and ambient assisted living. However, models trained on some people often perform much worse on people they have never seen. This cross-subject gap arises because micro-Doppler signatures encode not only the activity, but also individual characteristics such as body size, limb proportions and gait style. As a result, a model can learn to recognise the people in its training set instead of the activity itself. 
+
 In this project, I compare **cross-subject generalisation performance** under a **LOSO (Leave-One-Subject-Out)** protocol.
 
 For the downstream task, I plan to measure performance and the **probability of being judged as the source or the target identity** on extra fixed subjects, including:
